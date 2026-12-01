@@ -22,8 +22,6 @@ function updateMotion() {
   $("#motion").setAttribute("aria-label", paused ? "播放星空动态" : "暂停星空动态");
   $("#motion").hidden = media.matches;
   if (paused || media.matches) {
-    $(".atlas-map").style.removeProperty("--view-x");
-    $(".atlas-map").style.removeProperty("--view-y");
     flight?.finish();
     detailTransitions.forEach(animation => animation.finish());
   }
@@ -63,6 +61,7 @@ for (const key of keys) key.addEventListener("click", () => {
 });
 function filter() {
   const terms = field.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  root.classList.toggle("show-names", !!activeCategory || terms.length > 0);
   for (const key of keys) key.setAttribute("aria-pressed", String(key.dataset.filter === activeCategory));
   let total = 0;
   for (const group of groups) {
@@ -98,20 +97,31 @@ field.addEventListener("input", filter);
 window.addEventListener("pageshow", filter);
 
 const map = $(".atlas-map");
-let frame = 0;
-function pan(x,y) {
-  cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(() => {
-    if (!canAnimate() || viewer.open) return;
-    map.style.setProperty("--view-x", x + "px");
-    map.style.setProperty("--view-y", y + "px");
-  });
+const galaxy = $(".galaxy");
+function alignWithPhotograph() {
+  if (innerWidth <= 760 || root.classList.contains("list")) return;
+  const frame = map.getBoundingClientRect();
+  const skyFrame = $(".sky").getBoundingClientRect();
+  const scale = Math.max(galaxy.offsetWidth / 1672, galaxy.offsetHeight / 941);
+  const width = 1672 * scale, height = 941 * scale;
+  const left = skyFrame.left + galaxy.offsetLeft + (galaxy.offsetWidth - width) * .5 - frame.left;
+  const top = skyFrame.top + galaxy.offsetTop + (galaxy.offsetHeight - height) * .4 - frame.top;
+  for (const star of stars.filter(item => item.dataset.photo)) {
+    const [u,v] = star.dataset.photo.split(",").map(Number);
+    const x = left + width * u / 100, y = top + height * v / 100;
+    const inside = x > 32 && x < frame.width - 32 && y > 20 && y < frame.height - 25;
+    if (inside) {
+      star.style.setProperty("--aligned-x", x + "px");
+      star.style.setProperty("--aligned-y", y + "px");
+    } else {
+      star.style.removeProperty("--aligned-x");
+      star.style.removeProperty("--aligned-y");
+    }
+  }
 }
-map.addEventListener("pointermove", event => {
-  if (event.pointerType !== "mouse" || root.classList.contains("list")) return;
-  pan((event.clientX / innerWidth - .5) * 19, (event.clientY / innerHeight - .5) * 15);
-});
-map.addEventListener("pointerleave", () => pan(0,0));
+const resize = new ResizeObserver(() => { if (!viewer.open) alignWithPhotograph(); });
+resize.observe(map);
+alignWithPhotograph();
 
 function peers(star) {
   return [...star.closest(".constellation").querySelectorAll(".star")].filter(anchor => !anchor.hidden);
@@ -123,10 +133,8 @@ function render(star) {
   $("#viewer-category").textContent = group.dataset.category;
   $("#viewer-title").textContent = star.getAttribute("aria-label");
   viewer.style.setProperty("--star", getComputedStyle(group).getPropertyValue("--star"));
-  const art = star.querySelector(".body-image").cloneNode();
+  const art = star.querySelector(".star-image").cloneNode();
   art.removeAttribute("class");
-  orb.style.setProperty("--hue",star.style.getPropertyValue("--hue"));
-  orb.style.setProperty("--light",getComputedStyle(star).getPropertyValue("--light"));
   orb.replaceChildren(art);
   content.replaceChildren(document.getElementById("detail-" + star.dataset.id).content.cloneNode(true));
   $("#position").textContent = (members.indexOf(star) + 1) + " / " + members.length;
@@ -148,7 +156,10 @@ function revealDetails(delay) {
 }
 function approach(star, first) {
   flight?.cancel();
-  const start = star.querySelector(".body-image").getBoundingClientRect();
+  const start = star.querySelector(".star-image").getBoundingClientRect();
+  const fraction = (pos, total) => Math.max(-1,Math.min(1,(pos / total - .5) * 2));
+  root.style.setProperty("--camera-x", -1.5 * fraction(start.left + start.width/2,innerWidth) + "%");
+  root.style.setProperty("--camera-y", -1.5 * fraction(start.top + start.height/2,innerHeight) + "%");
   render(star);
   if (first) viewer.showModal();
   if (canAnimate()) {
@@ -179,7 +190,7 @@ async function leave() {
   const present = getComputedStyle(orb).transform;
   flight?.cancel();
   if (canAnimate()) {
-    const back = selected.querySelector(".body-image").getBoundingClientRect();
+    const back = selected.querySelector(".star-image").getBoundingClientRect();
     flight = orb.animate([{transform:present},{transform:originTransform(back),opacity:.3}],
       {duration:310,easing:"ease-in",fill:"forwards"});
     try { await flight.finished; } catch { /* Closing still restores the map. */ }

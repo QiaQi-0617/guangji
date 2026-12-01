@@ -9,18 +9,21 @@ const names = {
   papers: "Aurora Papers", qingli: "青历", attention: "执行支持", "home-menu": "家庭点菜", "latex-preview": "LaTeX 预览", vscode: "VS Code",
   "class-notes":"课堂笔记", "pku-report": "实验报告模板", quantum: "量子力学", lithography: "光刻机", slides: "Slide Maker", functions: "函数与方程", "literature-search": "文献检索"
 };
-// Desktop and mobile sky positions, texture, apparent diameter and colour shift.
-const bodies = {
-  lens: [25,30,29,20,"lens",123,0], convection: [49,10,21,6,"jupiter",37,-10],
-  "electro-optic":[77,69,78,80,"ice",25,12], beta:[34,78,46,75,"sun",20,0],
-  tem:[92,48,86,29,"moon",17,0], "optical-pumping":[6,26,13,34,"sun",15,18],
-  siln:[62,48,68,57,"saturn",152,0], "diamond-gan":[42,58,31,61,"moon",36,0], tfln:[52,86,65,93,"ice",47,-8],
-  papers:[13,77,23,82,"ice",75,3], qingli:[65,11,48,12,"moon",21,0], attention:[31,54,23,46,"jupiter",37,14],
-  "home-menu":[74,35,81,42,"sun",28,-8], "latex-preview":[93,81,16,94,"saturn",41,-25], vscode:[21,91,12,70,"ice",16,23],
-  "pku-report":[13,47,50,35,"saturn",51,11], quantum:[84,17,78,8.5,"jupiter",85,0], lithography:[55,28,61,23,"ice",16,-12],
-  slides:[70,94,91,65,"moon",32,0], functions:[87,61,57,69,"ice",32,-20], "literature-search":[37,16,45,88,"sun",18,0],
-  "class-notes":[43,35,48,49,"moon",49,5]
+// Positions in a single sky, spectral profile, and width of the diffraction glow.
+const lights = {
+  lens: [25,30,29,20,"pearl",112], convection: [49,10,21,6,"amber",55],
+  "electro-optic":[77,69,78,80,"blue",49], beta:[34,78,46,75,"double",46],
+  tem:[92,48,86,29,"pearl",45], "optical-pumping":[6,26,13,34,"violet",56],
+  siln:[62,48,68,57,"gold",104], "diamond-gan":[42,58,31,61,"pearl",59], tfln:[52,86,65,93,"blue",68],
+  papers:[13,77,23,82,"violet",73], qingli:[65,11,48,12,"pearl",45], attention:[31,54,23,46,"double",57],
+  "home-menu":[74,35,81,42,"amber",50], "latex-preview":[93,81,16,94,"blue",49], vscode:[21,91,12,70,"pearl",44],
+  "pku-report":[13,47,50,35,"violet",66], quantum:[84,17,78,8.5,"blue",82], lithography:[55,28,61,23,"pearl",42],
+  slides:[70,94,91,65,"gold",50], functions:[87,61,57,69,"violet",48], "literature-search":[37,16,45,88,"amber",49],
+  "class-notes":[43,35,48,49,"double",84]
 };
+// Bright features measured in the background plate, from its top left.
+const photoPoints = { lens:[23.92,28.16], "pku-report":[12.38,50.05], papers:[24.10,75.88], tem:[92.52,62.70] };
+const landmarks = new Set(["lens","siln","class-notes"]);
 const esc = s => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const noteLinks = { lens:"lensing", convection:"convection", "electro-optic":"optics", quantum:"quantum" };
 
@@ -37,10 +40,11 @@ function detail(project) {
 const groups = categories.map((category, index) => {
   const group = projects.filter(p => p.category === category);
   const anchors = group.map(p => {
-    const [x, y, mobileX, mobileY, texture, diameter, hue] = bodies[p.id];
-    const distance = diameter >= 70 ? "near" : diameter >= 32 ? "mid" : "far";
+    const [x, y, mobileX, mobileY, texture, diameter] = lights[p.id];
+    const source = photoPoints[p.id];
+    const distance = diameter >= 80 ? "near" : diameter >= 53 ? "mid" : "far";
     const keywords = [p.title, names[p.id] || p.title, p.summary, p.category, ...p.tags, ...p.materials].join(" ");
-    return `<a class="star ${distance}" style="--x:${x}%;--y:${y}%;--mobile-x:${mobileX}%;--mobile-y:${mobileY}%;--label-depth:${texture === "saturn" ? .29 : .43};--diameter:${diameter}px;--depth:${(diameter / 110).toFixed(2)};--hue:${hue}deg" data-id="${p.id}" data-words="${esc(keywords)}" href="projects/${p.id}/" aria-label="${esc(p.title)}"><img class="body-image" src="assets/bodies/${texture}.webp" alt="" width="384" height="384" draggable="false"><span class="star-name">${esc(names[p.id] || p.title)}</span></a>`;
+    return `<a class="star ${distance}${landmarks.has(p.id) ? " landmark" : ""}"${source ? ` data-photo="${source.join(",")}"` : ""} style="--x:${x}%;--y:${y}%;--mobile-x:${mobileX}%;--mobile-y:${mobileY}%;--diameter:${diameter}px" data-id="${p.id}" data-words="${esc(keywords)}" href="projects/${p.id}/" aria-label="${esc(p.title)}"><img class="star-image" src="assets/starlight/${texture}.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">${esc(names[p.id] || p.title)}</span></a>`;
   }).join("\n");
   return `<section class="constellation c${index}" data-category="${esc(category)}" aria-labelledby="cat-${index}"><h2 id="cat-${index}"><span class="category-dot" aria-hidden="true"></span>${esc(category)}</h2><div class="chart">${anchors}</div>${group.map(detail).join("\n")}</section>`;
 });
