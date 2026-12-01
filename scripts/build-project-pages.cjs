@@ -1,0 +1,121 @@
+// Run from any directory with: node scripts/build-project-pages.cjs
+const fs = require("node:fs");
+const path = require("node:path");
+const { projects } = require("../projects.js");
+
+const outputDirectory = path.resolve(__dirname, "../projects");
+
+// Case notes and figures have already been published in the public archive.
+const cases = {
+  lens: {
+    heading: "用真实星系检查成像尺度",
+    text: "在 SDSS J0946+1006 的案例中，模型根据恒星光谱速度弥散预测内环角半径为 1.384 ± 0.234 角秒。文献参考值为 1.430 ± 0.010 角秒。把这两个量和各自的不确定度放在一起，就能检验模拟的成像尺度。",
+    anchor: "lensing",
+    noteTitle: "用双环星系检查透镜的成像尺度",
+    figure: {
+      src: "../../assets/lens-verification.webp", width: 1150, height: 663,
+      alt: "宇宙引力透镜观测站科研版的验证中心界面",
+      caption: "科研版实机界面。验证中心将模型计算和核查过程放在同一个工作台中。"
+    }
+  },
+  convection: {
+    heading: "从照片中辨认第一圈卷纹",
+    text: "逐档加热 2 mm 水层时，怎样确定卷纹开始清晰可辨？沿同一扇区取径向灰度剖面，再比较空间频谱。从 750 mA 到 800 mA，卷纹频带占分析频带总功率的份额从 34% 增至 87%。",
+    anchor: "convection",
+    noteTitle: "水层里，第一圈条纹什么时候出现？",
+    figure: {
+      src: "../../notes/convection.webp", width: 1040, height: 643,
+      alt: "750、800、1000 毫安三档实验照片与各自的径向灰度曲线",
+      caption: "实验报告原图。上排是三档加热电流下的斑图，下排是同一扇区的径向灰度剖面。"
+    }
+  },
+  "electro-optic": {
+    heading: "一组透射曲线的三种读数",
+    text: "无云母片时，直接读取扫描峰谷得到的半波电压为 1393 V。对峰谷附近测点做局部二次拟合，结果为 1415.6 ± 3.6 V。倍频法独立测得 1422 V，可以据此比较不同定位方法的结果。",
+    anchor: "optics",
+    noteTitle: "平坦的峰顶，怎样读出半波电压？"
+  },
+  quantum: {
+    heading: "换一个方向测量自旋",
+    text: "先选出沿 z 轴自旋为 +ℏ/2 的粒子，再沿 x 轴测量，最后转回 z 轴。对第二次测量得到的任一分支，最后两个结果的概率都是 ½。这道思想实验用三次投影说明了测量顺序和状态更新。",
+    anchor: "quantum",
+    noteTitle: "同一个自旋，换一个方向再测会怎样？"
+  }
+};
+
+const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (character) => htmlEntities[character]);
+}
+
+function renderCase(study) {
+  if (!study) return "";
+  const figure = study.figure;
+  const image = figure ? `
+      <figure class="project-figure">
+        <a href="${figure.src}" aria-label="查看大图，${escapeHtml(figure.alt)}"><img src="${figure.src}" width="${figure.width}" height="${figure.height}" alt="${escapeHtml(figure.alt)}"></a>
+        <figcaption>${escapeHtml(figure.caption)}</figcaption>
+      </figure>` : "";
+  return `
+    <section class="project-section project-case">
+      <h2>${escapeHtml(study.heading)}</h2>
+      <p>${escapeHtml(study.text)}</p>${image}
+      <a class="project-note" href="../../notes/#${study.anchor}">学习手记 · ${escapeHtml(study.noteTitle)}</a>
+    </section>`;
+}
+
+function renderPage(project) {
+  const title = escapeHtml(project.title);
+  const summary = escapeHtml(project.summary);
+  const materials = project.materials
+    .map((material) => `        <li>${escapeHtml(material)}</li>`)
+    .join("\n");
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="${summary}">
+  <meta name="theme-color" content="#faf9f6">
+  <title>${title} · 光迹</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../project.css">
+</head>
+<body>
+  <a class="skip" href="#project">跳到项目正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../" aria-label="光迹首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
+      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目目录</a><a href="../../notes/">学习手记</a></nav>
+    </div>
+  </header>
+  <main id="project" class="project-sheet">
+    <header class="project-heading">
+      <p class="project-meta">${escapeHtml(project.category)}<span aria-hidden="true"> / </span>${escapeHtml(project.status)}</p>
+      <h1>${title}</h1>
+      <p class="project-summary">${summary}</p>
+    </header>${renderCase(cases[project.id])}
+    <section class="project-section">
+      <h2>项目成果</h2>
+      <ul class="project-materials">
+${materials}
+      </ul>
+    </section>
+    <section class="project-section">
+      <h2>复用方法</h2>
+      <p>${escapeHtml(project.reuse)}</p>
+    </section>
+    <p class="project-terms">${project.tags.map(escapeHtml).join(" · ")}</p>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目目录</a></div></footer>
+</body>
+</html>
+`;
+}
+
+for (const project of projects) {
+  if (!/^[a-z0-9-]+$/.test(project.id)) throw new Error("Invalid project ID: " + project.id);
+  const directory = path.join(outputDirectory, project.id);
+  fs.mkdirSync(directory, { recursive: true });
+  fs.writeFileSync(path.join(directory, "index.html"), renderPage(project));
+}

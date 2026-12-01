@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="将斑图图像处理、空间尺度提取和报告排版放进同一份实验工程。">
+  <meta name="theme-color" content="#faf9f6">
+  <title>非线性热对流斑图 · 光迹</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../project.css">
+</head>
+<body>
+  <a class="skip" href="#project">跳到项目正文</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../../" aria-label="光迹首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
+      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目目录</a><a href="../../notes/">学习手记</a></nav>
+    </div>
+  </header>
+  <main id="project" class="project-sheet">
+    <header class="project-heading">
+      <p class="project-meta">物理与仿真<span aria-hidden="true"> / </span>已有复现工程</p>
+      <h1>非线性热对流斑图</h1>
+      <p class="project-summary">将斑图图像处理、空间尺度提取和报告排版放进同一份实验工程。</p>
+    </header>
+    <section class="project-section project-case">
+      <h2>从照片中辨认第一圈卷纹</h2>
+      <p>逐档加热 2 mm 水层时，怎样确定卷纹开始清晰可辨？沿同一扇区取径向灰度剖面，再比较空间频谱。从 750 mA 到 800 mA，卷纹频带占分析频带总功率的份额从 34% 增至 87%。</p>
+      <figure class="project-figure">
+        <a href="../../notes/convection.webp" aria-label="查看大图，750、800、1000 毫安三档实验照片与各自的径向灰度曲线"><img src="../../notes/convection.webp" width="1040" height="643" alt="750、800、1000 毫安三档实验照片与各自的径向灰度曲线"></a>
+        <figcaption>实验报告原图。上排是三档加热电流下的斑图，下排是同一扇区的径向灰度剖面。</figcaption>
+      </figure>
+      <a class="project-note" href="../../notes/#convection">学习手记 · 水层里，第一圈条纹什么时候出现？</a>
+    </section>
+    <section class="project-section">
+      <h2>项目成果</h2>
+      <ul class="project-materials">
+        <li>图像与数值分析脚本</li>
+        <li>斑图、空间尺度与残差图件</li>
+        <li>报告正文和编译复现说明</li>
+      </ul>
+    </section>
+    <section class="project-section">
+      <h2>复用方法</h2>
+      <p>先复现已有斑图的空间尺度，再用相同的图像分析流程比较下一批实验图像。</p>
+    </section>
+    <p class="project-terms">Python · 图像分析 · LaTeX</p>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目目录</a></div></footer>
+</body>
+</html>

@@ -224,7 +224,7 @@ const projects = [
     "title": "LaTeX 实时预览插件",
     "category": "应用与工具",
     "status": "可复用工作流",
-    "summary": "在 Codex 中编译XeLaTeX 工程，持续更新 PDF 预览。",
+    "summary": "在 Codex 中编译 XeLaTeX 工程，持续更新 PDF 预览。",
     "tags": [
       "XeLaTeX",
       "MCP",
@@ -376,3 +376,5 @@ const projects = [
     "reuse": "先复现原来的数据分析，再用相同的图件和误差分析框架处理新的测量。"
   }
 ];
+
+if (typeof module !== "undefined") module.exports = { categories, projects };

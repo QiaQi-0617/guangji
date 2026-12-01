@@ -1,114 +1,47 @@
 "use strict";
 
-const allCategory = "全部";
-const filters = document.querySelector("#filters");
-const grid = document.querySelector("#projects");
-const count = document.querySelector("#count");
+const groups = [...document.querySelectorAll(".subject")];
 const search = document.querySelector("#search");
-const detail = document.querySelector("#detail");
-let category = allCategory;
-let previousHash = "";
-let previousFocus;
+const select = document.querySelector("#category");
+const projects = [...document.querySelectorAll(".subject li")];
 
-function createElement(tag, value, className) {
-  const element = document.createElement(tag);
-  element.textContent = value;
-  if (className) element.className = className;
-  return element;
-}
-
-function renderProjects() {
-  const query = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = projects.filter((project) => {
-    const searchable = [
-      project.title, project.category, project.status, project.summary,
-      ...project.tags, ...project.materials
-    ].join(" ").toLowerCase();
-    return (category === allCategory || project.category === category)
-      && query.every((word) => searchable.includes(word));
-  });
-
-  grid.replaceChildren(...matches.map((project) => {
-    const card = createElement("article", "", "card");
-    const meta = createElement("p", "", "card-meta");
-    meta.append(createElement("span", project.category), createElement("span", project.status));
-    const title = createElement("h3", "");
-    const link = createElement("a", project.title);
-    link.href = "#project-" + project.id;
-    title.append(link);
-    const tags = createElement("ul", "", "tags");
-    tags.append(...project.tags.map((tag) => createElement("li", tag)));
-    card.append(meta, title, createElement("p", project.summary), tags);
-    return card;
-  }));
-
-  count.textContent = matches.length + " 件作品";
-  document.querySelector("#empty").hidden = matches.length > 0;
-  for (const button of filters.children) {
-    button.setAttribute("aria-pressed", button.textContent === category);
-  }
-}
-
-function openProjectFromURL() {
-  const project = projects.find((item) => location.hash === "#project-" + item.id);
-  if (!project) {
-    if (detail.open) detail.close();
-    return;
-  }
-
-  document.querySelector("#detail-meta").textContent = project.category + " · " + project.status;
-  document.querySelector("#detail-title").textContent = project.title;
-  document.querySelector("#detail-summary").textContent = project.summary;
-  document.querySelector("#detail-materials").replaceChildren(
-    ...project.materials.map((item) => createElement("li", item))
+function followLegacyProjectLink() {
+  if (!location.hash.startsWith("#project-")) return;
+  const id = location.hash.slice("#project-".length);
+  const link = projects.map(item => item.querySelector("a")).find(
+    item => item.getAttribute("href") === "projects/" + id + "/"
   );
-  document.querySelector("#detail-reuse").textContent = project.reuse;
-  if (!detail.open) {
-    detail.showModal();
-    detail.scrollTop = 0;
+  if (link) location.replace(link.href);
+}
+
+function filterProjects() {
+  const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let total = 0;
+  for (const group of groups) {
+    const inCategory = select.selectedIndex === 0 || select.value === group.dataset.category;
+    let visible = 0;
+    for (const item of group.querySelectorAll("li")) {
+      const words = item.dataset.search.toLowerCase();
+      item.hidden = !inCategory || !terms.every(term => words.includes(term));
+      if (!item.hidden) visible++;
+    }
+    group.hidden = visible === 0;
+    total += visible;
   }
+  document.querySelector("#results").textContent = "共 " + total + " 个项目";
+  document.querySelector("#empty").hidden = total > 0;
 }
 
-for (const option of [allCategory, ...categories]) {
-  const button = createElement("button", option);
-  button.type = "button";
-  button.addEventListener("click", () => {
-    category = option;
-    renderProjects();
-  });
-  filters.append(button);
-}
-
-search.addEventListener("input", renderProjects);
-document.querySelector("#clear").addEventListener("click", () => {
-  category = allCategory;
+for (const group of groups) select.add(new Option(group.dataset.category, group.dataset.category));
+document.querySelector("#tools").hidden = false;
+search.addEventListener("input", filterProjects);
+select.addEventListener("change", filterProjects);
+document.querySelector("#reset").addEventListener("click", () => {
   search.value = "";
-  renderProjects();
+  select.selectedIndex = 0;
+  filterProjects();
   search.focus();
 });
-
-document.addEventListener("click", (event) => {
-  const link = event.target.closest('a[href^="#project-"]');
-  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  previousHash = location.hash;
-  previousFocus = link;
-  history.pushState(null, "", link.hash);
-  openProjectFromURL();
-});
-window.addEventListener("hashchange", openProjectFromURL);
-document.querySelector("#close-detail").addEventListener("click", () => detail.close());
-detail.addEventListener("click", (event) => {
-  if (event.target === detail) detail.close();
-});
-detail.addEventListener("close", () => {
-  if (location.hash.startsWith("#project-")) {
-    history.replaceState(null, "", previousHash || location.pathname + location.search);
-  }
-  previousFocus?.focus({ preventScroll: true });
-  previousHash = "";
-  previousFocus = undefined;
-});
-
-renderProjects();
-openProjectFromURL();
+window.addEventListener("pageshow", filterProjects);
+window.addEventListener("hashchange", followLegacyProjectLink);
+followLegacyProjectLink();

@@ -3,83 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="曾洽的 Codex 作品档案。收藏仍能运行、复现或继续开发的项目。">
-  <meta name="theme-color" content="#101419">
+  <meta name="description" content="光迹是曾洽的个人作品档案，记录物理实验、科研、工具开发和学习手记。">
+  <meta name="theme-color" content="#faf9f6">
   <title>光迹 · 曾洽的作品档案</title>
-  <link rel="preload" href="./assets/einstein-ring.webp" as="image">
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./projects.js"></script>
-  <script defer src="./app.js"></script>
+  <script src="./app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#archive">跳到作品档案</a>
-  <header class="site-header">
+  <a class="skip" href="#archive">跳到项目目录</a>
+  <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a class="brand" href="#top" aria-label="光迹，回到首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
-      <nav aria-label="主导航"><a href="#featured">引力透镜</a><a href="#archive">作品档案</a><a href="./notes/">学习足迹</a></nav>
+      <a class="brand" href="./" aria-label="光迹首页"><span class="orbit-mark" aria-hidden="true"></span>光迹</a>
+      <nav class="section-nav" aria-label="主导航"><a href="#archive">项目目录</a><a href="./notes/">学习手记</a></nav>
     </div>
   </header>
-  <main id="top">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow"><span></span> 曾洽 · Codex 作品档案</p>
-          <h1 id="hero-title">光迹</h1>
-          <p class="hero-lead">把做过的，留给下一次。</p>
-          <p class="hero-description">从引力透镜到自己的小工具，归档每一件还能运行、复现或接着做的作品。</p>
-          <a class="primary" href="#archive">浏览作品</a>
-        </div>
-        <p class="hero-caption">爱因斯坦环 · 艺术示意</p>
+  <main class="wrap">
+    <section class="frontispiece" aria-labelledby="folio-title">
+      <div class="intro">
+        <p class="byline">曾洽的作品档案</p>
+        <h1 id="folio-title">光迹</h1>
+        <p class="intro-text">这里记着我做过的物理实验、<br>研究过的问题，也收着自己写的小工具。</p>
       </div>
-    </section>
-    <section class="featured wrap" id="featured" aria-labelledby="feature-title">
-      <div class="feature-copy">
-        <p class="eyebrow"><span></span> 重点作品 · 物理与仿真</p>
-        <h2 id="feature-title">宇宙引力透镜<br>观测站</h2>
-        <p>把引力透镜从方程变成一座可操作的观测站。调整模型参数，观察光路与像面变化，再用真实案例检查成像尺度。</p>
-        <ul class="tags"><li>macOS / Windows</li><li>数值模型</li><li>验证与交接</li></ul>
-        <a class="secondary" href="#project-lens">查看观测站档案</a>
-      </div>
-      <figure class="feature-figure">
-        <img src="./assets/lens-verification.webp" width="1150" height="663" loading="lazy" alt="宇宙引力透镜观测站科研版的动态验证中心界面">
-        <figcaption>科研版实机界面 · 验证中心</figcaption>
+      <figure class="cover" id="featured">
+        <a class="cover-link" href="projects/lens/">
+          <img src="assets/einstein-ring.webp" width="1672" height="941" alt="深色星空中的一道金色光弧">
+          <span>宇宙引力透镜观测站</span>
+        </a>
+        <figcaption>爱因斯坦环 · 艺术示意</figcaption>
       </figure>
     </section>
-    <section class="archive" id="archive" aria-labelledby="archive-title">
-      <div class="wrap">
-        <div class="section-heading">
-          <div><h2 id="archive-title">作品档案</h2><p>按领域浏览，点开查看已有成果和可以复用的部分。</p></div>
-          <label class="search"><span class="search-icon" aria-hidden="true"></span><input type="search" id="search" placeholder="搜索作品、技术或关键词" aria-label="搜索作品、技术或关键词"></label>
+    <section id="archive" class="directory" aria-labelledby="index-title">
+      <div class="directory-heading">
+        <h2 id="index-title">项目目录</h2>
+        <div id="tools" class="directory-tools" hidden>
+          <label><span class="sr-only">按领域筛选</span><select id="category"><option>全部领域</option></select></label>
+          <label class="search-label"><span class="search-mark" aria-hidden="true"></span><span class="sr-only">搜索作品、技术或关键词</span><input id="search" type="search" placeholder="搜索项目" autocomplete="off"></label>
         </div>
-        <div class="tools">
-          <div id="filters" class="filters" role="group" aria-label="按领域筛选"></div>
-          <span id="count" aria-live="polite"></span>
-        </div>
-        <div id="projects" class="project-grid"></div>
-        <p id="empty" class="empty" hidden>没有匹配结果。<button type="button" id="clear">清除筛选</button></p>
-        <noscript><p>开启 JavaScript 后可查看和搜索作品目录。</p></noscript>
       </div>
-    </section>
-    <section class="method wrap" id="method" aria-labelledby="method-title">
-      <div><p class="eyebrow"><span></span> 档案维护</p><h2 id="method-title">什么值得留下？</h2></div>
-      <div class="method-copy">
-        <p><strong>下次用得上。</strong> 有源码、模板、分析脚本或一套已经整理好的做法。</p>
-        <p><strong>别人接得住。</strong> 有清楚的结构、版本或复现入口，知道从哪里开始。</p>
+      <p class="sr-only" id="results" role="status"></p>
+      <div class="catalogue">
+        <!-- catalogue:start -->
+        <section class="subject" data-category="物理与仿真">
+          <h3>物理与仿真</h3>
+          <ul>
+            <li data-search="宇宙引力透镜观测站 物理与仿真 把光路、成像测量与真实案例验证串成一套桌面物理实验。 已有桌面成品 Swift PyQt6 NFW J0946 macOS 科研版及原生源码 Windows PyQt6 工程与发行包 模型验证、设计报告与项目交接文档"><a href="projects/lens/">宇宙引力透镜观测站</a></li>
+            <li data-search="非线性热对流斑图 物理与仿真 将斑图图像处理、空间尺度提取和报告排版放进同一份实验工程。 已有复现工程 Python 图像分析 LaTeX 图像与数值分析脚本 斑图、空间尺度与残差图件 报告正文和编译复现说明"><a href="projects/convection/">非线性热对流斑图</a></li>
+            <li data-search="晶体电光效应实验 物理与仿真 把半波电压、云母片厚度测量与作图整理成同一套分析工程。 已有分析与报告工程 电光效应 参数测量 Python 最终数据表和分析脚本 装置及结果图件生成脚本 LaTeX 实验报告"><a href="projects/electro-optic/">晶体电光效应实验</a></li>
+            <li data-search="β 粒子相对论模拟 物理与仿真 把相对论模拟实验的数据处理、表格与正式报告放到同一份工程。 已有分析与报告工程 相对论 β 粒子 Python 数据分析脚本 实验结果表与可编辑的报告"><a href="projects/beta/">β 粒子相对论模拟</a></li>
+            <li data-search="TEM OneView 标定 物理与仿真 将透射电子显微镜的尺度标定、出图和报告整理成可复查流程。 已有分析与报告工程 TEM 尺度标定 Python 标定分析与绘图脚本 标定报告与渲染核查工具"><a href="projects/tem/">TEM OneView 标定</a></li>
+            <li data-search="光泵浦磁共振实验 物理与仿真 保留光泵浦磁共振的数据分析、能级绘图、误差修订与 LaTeX 报告。 已有复现工程 磁共振 误差分析 Python 可编辑的光泵浦磁共振实验报告 数据分析、能级图脚本与复现说明"><a href="projects/optical-pumping/">光泵浦磁共振实验</a></li>
+          </ul>
+        </section>
+        <section class="subject" data-category="科研工程">
+          <h3>科研工程</h3>
+          <ul>
+            <li data-search="Si–LN 时空光子计算 科研工程 用最小模型和等效性审计，检验硅的空间连接与铌酸锂的时域控制能带来什么。 已有数值研究框架 光子计算 最小模型 Python 总览、研究状态 JSON 与判伪标准 候选架构矩阵和等效性审计 S1 极点 Jacobian 脚本、测试与结果"><a href="projects/siln/">Si–LN 时空光子计算</a></li>
+            <li data-search="金刚石–GaN 异质集成 科研工程 把图形化、播种和生长的文献调研整理成首阶段工艺对照及版图方案。 已有实验路线 材料 PSS 工艺路线 第一阶段研究路线 实验优先的工艺流程 首版统一光刻板方案与版图讨论稿"><a href="projects/diamond-gan/">金刚石–GaN 异质集成</a></li>
+            <li data-search="纯薄膜铌酸锂光学神经网络 科研工程 留下单耦合、双耦合与级联二阶非线性路线的预注册、判据和阶段性结果。 已有判伪档案 TFLN 任务重构 判伪 一手文献地图与方向定义 S1A 任务切空间与 Gate 0 预注册 R1 / R2 未通过判据的报告与后续路线"><a href="projects/tfln/">纯薄膜铌酸锂光学神经网络</a></li>
+          </ul>
+        </section>
+        <section class="subject" data-category="应用与工具">
+          <h3>应用与工具</h3>
+          <ul>
+            <li data-search="Aurora Papers 论文阅读器 应用与工具 原生 macOS 论文阅读器，支持 PDF 选区翻译、批注和本地术语库。 已有原生原型 Swift PDF 离线翻译 Swift Package 工程与测试目录 PDF 阅读、系统翻译和选区笔记 本地资料库结构与打包脚本"><a href="projects/papers/">Aurora Papers 论文阅读器</a></li>
+            <li data-search="青历 应用与工具 原生 macOS 日历应用，包含 Excel 导入、事件存储和提醒。 已有打包版本 SwiftUI Excel macOS Swift Package 源码 ExcelImporter、EventStore 和通知模块 Apple Silicon 的 DMG / ZIP 与打包脚本"><a href="projects/qingli/">青历 · 课表日历</a></li>
+            <li data-search="ADHD 执行支持小程序 应用与工具 把目标拆解、行动轨迹和奖励接入微信小程序与后端服务。 已有集成原型 微信小程序 Node.js Java 小程序、Agent 与后端工程 系统设计、交互合同和集成说明 演示范围与测试入口"><a href="projects/attention/">ADHD 执行支持小程序</a></li>
+            <li data-search="家庭点菜网站 应用与工具 把家庭点菜做成轻松的卡通网站，保留界面、接口和数据库工程。 已有网站工程 React Vinext Drizzle 点菜页面与后端接口 数据库结构和迁移 开发与构建配置"><a href="projects/home-menu/">家庭点菜网站</a></li>
+            <li data-search="LaTeX 实时预览插件 应用与工具 在 Codex 中编译 XeLaTeX 工程，持续更新 PDF 预览。 可复用工作流 XeLaTeX MCP PDF 插件说明与技能入口 编译与监听 MCP 脚本"><a href="projects/latex-preview/">LaTeX 实时预览插件</a></li>
+            <li data-search="VS Code 个人环境配置 应用与工具 把新电脑上常用的快捷键、编辑设置和研究写作环境整理成可再次应用的配置流程。 可复用安装方案 VS Code Python LaTeX 配置技能说明 研究写作默认项、扩展和快捷键约定"><a href="projects/vscode/">VS Code 个人环境配置</a></li>
+          </ul>
+        </section>
+        <section class="subject" data-category="模板与教学">
+          <h3>模板与教学</h3>
+          <ul>
+            <li data-search="北大物理实验报告模板 模板与教学 Word 和 LaTeX 两套起始文件，保留固定版式、图表公式规则和数据处理提示。 可直接套用 Word XeLaTeX 误差分析 Word 实验报告模板 LaTeX 主文件与版式样式包 使用说明、版式预览和编译核查"><a href="projects/pku-report/">北大物理实验报告模板</a></li>
+            <li data-search="量子力学一学期讲义 模板与教学 把一学期的量子力学内容整理成可继续修订的完整 LaTeX 讲义。 已有可编辑讲义 量子力学 LaTeX 讲义 可编辑的 LaTeX 讲义 配套讲义 PDF"><a href="projects/quantum/">量子力学一学期讲义</a></li>
+            <li data-search="光刻机发展调研 模板与教学 以光刻技术路线为主线，保留课件、逐页来源和多轮内容与视觉复核。 已有成套汇报材料 半导体 PPT 文献索引 光刻技术发展汇报课件 逐页来源索引与汇报提纲 设计修改与事实复核记录"><a href="projects/lithography/">光刻机发展调研</a></li>
+            <li data-search="Slide Maker 演示文稿工作流 模板与教学 把素材盘点、汇报叙事、版式渲染和独立复核固化成一套 Codex 技能。 可复用工作流 PPTX Codex 技能 视觉复核 演示文稿工作流和版式参考 工具脚本、素材和测试"><a href="projects/slides/">Slide Maker 演示文稿工作流</a></li>
+            <li data-search="清北强基数学 · 函数与方程 模板与教学 把函数方程专题编成 4.5 小时课程，保留教师版、学生版和配套作业。 已有师生双版本 数学 强基 LaTeX 教师版与学生版 PDF 师生两套 LaTeX 源文件 第一、二讲高难作业"><a href="projects/functions/">清北强基数学 · 函数与方程</a></li>
+            <li data-search="常用科技文献检索方法 模板与教学 面向大一学生的文献检索指南，配套旁白和迈克尔逊干涉仪案例演示。 已有图文与实操成品 文献检索 教学视频 实操 大一学生实操指南 Word 稿 教学视频与视频旁白稿 迈克尔逊干涉仪实操视频"><a href="projects/literature-search/">常用科技文献检索方法</a></li>
+          </ul>
+        </section>
+        <!-- catalogue:end -->
       </div>
+      <p id="empty" class="empty" hidden>没有找到符合条件的项目。<button type="button" id="reset">查看全部项目</button></p>
     </section>
   </main>
-  <footer><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="#top">回到首页</a></div></footer>
-  <dialog id="detail" aria-labelledby="detail-title">
-    <div class="detail-inner">
-      <button id="close-detail" class="close" type="button" aria-label="关闭详情" autofocus>×</button>
-      <p class="eyebrow" id="detail-meta"></p>
-      <h2 id="detail-title"></h2>
-      <p id="detail-summary"></p>
-      <h3>已有成果</h3>
-      <ul id="detail-materials" class="materials"></ul>
-      <h3>可以怎样复用</h3>
-      <p id="detail-reuse"></p>
-    </div>
-  </dialog>
+  <footer class="site-footer"><div class="wrap footer-inner"><span>曾洽 · 光迹</span><a href="#top">回到页首</a></div></footer>
 </body>
 </html>
