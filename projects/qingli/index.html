@@ -6,8 +6,8 @@
   <meta name="description" content="原生 macOS 日历应用，包含 Excel 导入、事件存储和提醒。">
   <meta name="theme-color" content="#0c1421">
   <title>青历 · 光迹</title>
-  <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="../project.css">
+  <link rel="stylesheet" href="../../style.css?v=folio4">
+  <link rel="stylesheet" href="../project.css?v=folio4">
 </head>
 <body>
   <a class="skip" href="#project">跳到项目正文</a>
@@ -18,10 +18,11 @@
     </div>
   </header>
   <main id="project" class="project-sheet">
-    <header class="project-heading">
+    <header class="project-heading"><div class="heading-copy">
       <p class="project-meta">应用与工具<span aria-hidden="true"> / </span>已有打包版本</p>
       <h1>青历</h1>
-      <p class="project-summary">原生 macOS 日历应用，包含 Excel 导入、事件存储和提醒。</p>
+      <p class="project-summary">原生 macOS 日历应用，包含 Excel 导入、事件存储和提醒。</p></div>
+
     </header>
     <section class="project-files" aria-labelledby="files-title">
       <h2 id="files-title">作品文件</h2>
@@ -31,7 +32,7 @@
     </section>
     <section class="project-section">
       <h2>项目框架</h2>
-      <p>Swift Package 源码、ExcelImporter、EventStore 和通知模块、Apple Silicon 的 DMG / ZIP 与打包脚本。</p>
+      <ul class="framework"><li>Swift Package 源码</li><li>ExcelImporter、EventStore 和通知模块</li><li>Apple Silicon 的 DMG / ZIP 与打包脚本</li></ul>
       <p>可以沿用事件模型，把另一种课表导入格式接入现有的日历和提醒。</p>
     </section>
   </main>

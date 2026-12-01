@@ -1,8 +1,9 @@
+@font-face { font-family:"Folio Serif"; src:url("assets/type/folio.woff") format("woff"); font-style:normal; font-weight:200 900; font-display:swap; }
 :root {
   color-scheme: dark;
   --ink: #f1eedf;
   --soft: #c1c2c8;
-  --serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", SimSun, Georgia, serif;
+  --serif: "Folio Serif", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", SimSun, Georgia, serif;
   --sans: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -164,3 +165,37 @@ dialog::backdrop { background:linear-gradient(90deg,#03081144,#040a1466 54%,#060
 }
 
 .paused:has(dialog[open]) .sky { transform:none; }
+
+/* A single grazing meteor passes behind the project stars. */
+.twinkles::after { content:""; position:absolute; left:72%; top:22%; width:clamp(45px,7vw,105px); height:1px; background:linear-gradient(90deg,#f7f3e9, #dce4ff80 18%, transparent); opacity:0; transform-origin:left; animation:meteor 31s -25s linear infinite; }
+@keyframes meteor {
+  0%, 94%, 100% { opacity:0; transform:translate(0,0) rotate(-27deg) scaleX(.25); }
+  94.7% { opacity:.68; }
+  97% { opacity:0; transform:translate(-17vw,8.7vw) rotate(-27deg) scaleX(1); }
+}
+.near .star-image { animation:scintillate 8s ease-in-out infinite alternate; }
+.c1 .star-image { animation-delay:-4s; }
+@keyframes scintillate { from { opacity:.78; } to { opacity:1; } }
+.paused .twinkles::after,.paused .star-image { animation-play-state:paused; }
+@media (prefers-reduced-motion:reduce) { .twinkles::after,.near .star-image { animation:none; } }
+.mast h1 { font-weight:430; letter-spacing:.14em; }
+.focus-heading #viewer-title { font-weight:420; line-height:1.48; }
+.category-name { display:flex; align-items:center; gap:10px; }
+.category-name::before { content:""; width:22px; height:1px; background:currentColor; opacity:.65; }
+.viewer-shell .work-preview { display:block; margin:17px 0 0; border:1px solid #bfc6cf45; overflow:hidden; background:#131c24; }
+.work-preview img { display:block; width:100%; }
+.viewer-shell .work-preview img { height:clamp(90px,17vh,154px); object-fit:cover; object-position:center 22%; opacity:.92; }
+.work-preview:hover img { opacity:1; }
+.viewer-shell .work-preview + .files { margin-top:8px; }
+.file-link { gap:10px; padding:13px 0; }
+.file-link > :nth-child(2) { font-family:var(--serif); font-size:15px; letter-spacing:.025em; }
+.file-type { min-width:32px; font-size:10px; color:#c6bba5; }
+@media (max-width:760px) {
+  .category-name { justify-content:center; }
+  .category-name::after { content:""; width:22px; height:1px; background:currentColor; opacity:.65; }
+  .viewer-shell .work-preview { float:right; width:25%; margin:0 0 8px 12px; }
+  .viewer-shell .work-preview img { height:50px; }
+  .viewer-shell:has(.work-preview) { display:flow-root; }
+  .viewer-shell .files { clear:both; }
+  .viewer-shell .summary:has(+.work-preview) { float:left; width:69%; margin-bottom:9px; }
+}

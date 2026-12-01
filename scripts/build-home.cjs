@@ -27,14 +27,16 @@ const landmarks = new Set(["lens","siln","class-notes"]);
 const esc = s => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const noteLinks = { lens:"lensing", convection:"convection", "electro-optic":"optics", quantum:"quantum" };
 
+const preview = require("./work-preview.cjs");
+
 function detail(project) {
+  const media = preview(project, files[project.id]);
   const assets = (files[project.id] || []).map(asset => {
     const kind = path.extname(asset.file).slice(1).toUpperCase();
     return `<a class="file-link" href="${esc(asset.file)}"${kind === "ZIP" ? " download" : ""}><span class="file-type">${kind}</span><span>${esc(asset.label)}</span><span aria-hidden="true">${kind === "ZIP" ? "↓" : "↗"}</span></a>`;
   }).join("");
   const note = noteLinks[project.id];
-  const tags = project.tags.map(tag => `<span>${esc(tag)}</span>`).join("");
-  return `<template id="detail-${project.id}"><p class="summary">${esc(project.summary)}</p><div class="files">${assets}</div><div class="tags">${tags}</div><div class="detail-links"><a href="projects/${project.id}/">查看项目框架 <span aria-hidden="true">↗</span></a>${note ? `<a href="notes/#${note}">手记 ↗</a>` : ""}</div></template>`;
+  return `<template id="detail-${project.id}"><p class="summary">${esc(project.summary)}</p>${media}<div class="files">${assets}</div><div class="detail-links"><a href="projects/${project.id}/">查看项目框架 <span aria-hidden="true">↗</span></a>${note ? `<a href="notes/#${note}">手记 ↗</a>` : ""}</div></template>`;
 }
 
 const groups = categories.map((category, index) => {

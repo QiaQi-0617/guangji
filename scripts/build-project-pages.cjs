@@ -1,4 +1,5 @@
 // Run from any directory with: node scripts/build-project-pages.cjs
+const preview = require("./work-preview.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
 const { projects } = require("../projects.js");
@@ -91,7 +92,7 @@ function renderAssets(project) {
 function renderPage(project) {
   const title = escapeHtml(project.title);
   const summary = escapeHtml(project.summary);
-  const materials = project.materials.map(escapeHtml).join("、");
+  const materials = project.materials.map(item => `<li>${escapeHtml(item)}</li>`).join("");
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -100,8 +101,8 @@ function renderPage(project) {
   <meta name="description" content="${summary}">
   <meta name="theme-color" content="#0c1421">
   <title>${title} · 光迹</title>
-  <link rel="stylesheet" href="../../style.css">
-  <link rel="stylesheet" href="../project.css">
+  <link rel="stylesheet" href="../../style.css?v=folio4">
+  <link rel="stylesheet" href="../project.css?v=folio4">
 </head>
 <body>
   <a class="skip" href="#project">跳到项目正文</a>
@@ -112,10 +113,11 @@ function renderPage(project) {
     </div>
   </header>
   <main id="project" class="project-sheet">
-    <header class="project-heading">
+    <header class="project-heading"><div class="heading-copy">
       <p class="project-meta">${escapeHtml(project.category)}<span aria-hidden="true"> / </span>${escapeHtml(project.status)}</p>
       <h1>${title}</h1>
-      <p class="project-summary">${summary}</p>
+      <p class="project-summary">${summary}</p></div>
+${preview(project, catalogue[project.id], "../../")}
     </header>
     <section class="project-files" aria-labelledby="files-title">
       <h2 id="files-title">作品文件</h2>
@@ -125,7 +127,7 @@ ${renderAssets(project)}
     </section>
     <section class="project-section">
       <h2>项目框架</h2>
-      <p>${materials}。</p>
+      <ul class="framework">${materials}</ul>
       <p>${escapeHtml(project.reuse)}</p>
     </section>${renderCase(cases[project.id])}
   </main>

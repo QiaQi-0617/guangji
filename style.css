@@ -1,3 +1,4 @@
+@font-face { font-family:"Folio Serif"; src:url("assets/type/folio.woff") format("woff"); font-style:normal; font-weight:200 900; font-display:swap; }
 :root {
   color-scheme: light;
   --paper: #faf9f6;
@@ -5,7 +6,7 @@
   --muted: #5c6560;
   --gold: #795c37;
   --line: #d9dcd3;
-  --display: "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif;
+  --display: "Folio Serif", "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif;
   --body: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
