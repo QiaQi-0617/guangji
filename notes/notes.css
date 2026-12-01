@@ -1,0 +1,31 @@
+.notebook { max-width: 1050px; padding-block: 62px 46px; }
+.notebook-heading { max-width: 700px; }
+.notebook h1 { font-size: clamp(3.2rem, 8vw, 6rem); margin: 0 0 18px; }
+.notebook-heading p, .entry-body p, .entry figcaption { color: var(--muted); }
+.notebook-heading p { max-width: 585px; }
+.contents { margin-top: 28px; padding-block: 16px; border-block: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.contents a, .backlink { color: var(--gold); }
+.contents a:hover, .backlink:hover { text-decoration: underline; text-underline-offset: .25em; }
+.entry { padding-block: 50px; display: grid; grid-template-columns: 126px minmax(0, 1fr); gap: 36px; border-bottom: 1px solid var(--line); scroll-margin-top: 1rem; }
+.dateline { display: flex; flex-direction: column; gap: 5px; font-size: .875rem; color: var(--muted); }
+.dateline time { color: var(--gold); font-variant-numeric: tabular-nums; }
+.entry h2 { font-size: clamp(1.7rem, 3.5vw, 2.5rem); line-height: 1.4; text-wrap: balance; }
+.entry-body p { margin-top: 15px; line-height: 1.85; }
+.entry strong { color: var(--text); }
+.entry figure { margin-top: 22px; }
+.entry figure img { border-radius: 2px; }
+.entry figcaption { padding: 9px 0 0; }
+.measurements { display: grid; grid-template-columns: repeat(3,1fr); padding: 16px 0; border-block: 1px solid var(--line); gap: 12px; margin-block: 20px; }
+.measurements dt { color: var(--muted); font-size: .875rem; }
+.measurements dd { font: 600 clamp(1.3rem, 2.5vw, 1.8rem)/1.45 var(--display); margin: 5px 0 0; color: var(--text); }
+.backlink { display: inline-block; font-size: .875rem; margin-top: 17px; }
+@media (max-width: 720px) {
+  .notebook { padding-block: 40px 25px; }
+  .entry { grid-template-columns: 1fr; gap: 10px; padding-block: 34px; }
+  .dateline { flex-direction: row; gap: 12px; }
+}
+@media (max-width: 490px) {
+  .measurements { grid-template-columns: 1fr; }
+  .measurements div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .measurements dd { margin: 0; }
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="曾洽的 Codex 作品档案。收藏仍能运行、复现或继续开发的项目。">
+  <meta name="theme-color" content="#101419">
+  <title>光迹 · 曾洽的作品档案</title>
+  <link rel="preload" href="./assets/einstein-ring.webp" as="image">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./projects.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#archive">跳到作品档案</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="光迹，回到首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
+      <nav aria-label="主导航"><a href="#featured">引力透镜</a><a href="#archive">作品档案</a><a href="./notes/">学习足迹</a></nav>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> 曾洽 · Codex 作品档案</p>
+          <h1 id="hero-title">光迹</h1>
+          <p class="hero-lead">把做过的，留给下一次。</p>
+          <p class="hero-description">从引力透镜到自己的小工具，归档每一件还能运行、复现或接着做的作品。</p>
+          <a class="primary" href="#archive">浏览作品</a>
+        </div>
+        <p class="hero-caption">爱因斯坦环 · 艺术示意</p>
+      </div>
+    </section>
+    <section class="featured wrap" id="featured" aria-labelledby="feature-title">
+      <div class="feature-copy">
+        <p class="eyebrow"><span></span> 重点作品 · 物理与仿真</p>
+        <h2 id="feature-title">宇宙引力透镜<br>观测站</h2>
+        <p>把引力透镜从方程变成一座可操作的观测站。调整模型参数，观察光路与像面变化，再用真实案例检查成像尺度。</p>
+        <ul class="tags"><li>macOS / Windows</li><li>数值模型</li><li>验证与交接</li></ul>
+        <a class="secondary" href="#project-lens">查看观测站档案</a>
+      </div>
+      <figure class="feature-figure">
+        <img src="./assets/lens-verification.webp" width="1150" height="663" loading="lazy" alt="宇宙引力透镜观测站科研版的动态验证中心界面">
+        <figcaption>科研版实机界面 · 验证中心</figcaption>
+      </figure>
+    </section>
+    <section class="archive" id="archive" aria-labelledby="archive-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><h2 id="archive-title">作品档案</h2><p>按领域浏览，点开查看已有成果和可以复用的部分。</p></div>
+          <label class="search"><span class="search-icon" aria-hidden="true"></span><input type="search" id="search" placeholder="搜索作品、技术或关键词" aria-label="搜索作品、技术或关键词"></label>
+        </div>
+        <div class="tools">
+          <div id="filters" class="filters" role="group" aria-label="按领域筛选"></div>
+          <span id="count" aria-live="polite"></span>
+        </div>
+        <div id="projects" class="project-grid"></div>
+        <p id="empty" class="empty" hidden>没有匹配结果。<button type="button" id="clear">清除筛选</button></p>
+        <noscript><p>开启 JavaScript 后可查看和搜索作品目录。</p></noscript>
+      </div>
+    </section>
+    <section class="method wrap" id="method" aria-labelledby="method-title">
+      <div><p class="eyebrow"><span></span> 档案维护</p><h2 id="method-title">什么值得留下？</h2></div>
+      <div class="method-copy">
+        <p><strong>下次用得上。</strong> 有源码、模板、分析脚本或一套已经整理好的做法。</p>
+        <p><strong>别人接得住。</strong> 有清楚的结构、版本或复现入口，知道从哪里开始。</p>
+      </div>
+    </section>
+  </main>
+  <footer><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="#top">回到首页</a></div></footer>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="detail-inner">
+      <button id="close-detail" class="close" type="button" aria-label="关闭详情" autofocus>×</button>
+      <p class="eyebrow" id="detail-meta"></p>
+      <h2 id="detail-title"></h2>
+      <p id="detail-summary"></p>
+      <h3>已有成果</h3>
+      <ul id="detail-materials" class="materials"></ul>
+      <h3>可以怎样复用</h3>
+      <p id="detail-reuse"></p>
+    </div>
+  </dialog>
+</body>
+</html>
