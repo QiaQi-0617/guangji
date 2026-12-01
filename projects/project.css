@@ -79,3 +79,11 @@ body { background:linear-gradient(180deg,#08111c70,#0a121e 445px),url("../assets
  .project-heading:has(.work-preview) { grid-template-columns:1fr; gap:20px; }
  .project-heading .work-preview { max-width:430px; }
 }
+body{--folio-tint:#272741;--gold:#e7cfa4;background:linear-gradient(180deg,transparent 0%,var(--paper) 600px),linear-gradient(115deg,#07101de6,var(--folio-tint)),var(--paper)}
+body::before{content:"";position:absolute;inset:0 0 auto;height:min(49vw,520px);min-height:230px;z-index:-1;pointer-events:none;background:url("../assets/galaxy.webp") center 40%/cover;opacity:.19;mask-image:linear-gradient(black,transparent)}
+body{isolation:isolate}.folio-research{--folio-tint:#17343f;--gold:#b8d3c7}.folio-software{--folio-tint:#293449;--gold:#c4cee8}.folio-reading{--folio-tint:#38342e;--gold:#dfc99f}
+.project-heading{min-height:235px}.project-heading .work-preview{position:relative;box-shadow:0 15px 40px #03081144}.heading-copy{min-width:0}.project-heading .project-meta{color:var(--gold)}
+.next-work{margin-top:clamp(40px,7vw,82px);border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:18px;padding-top:22px}.next-work>a:first-child{font-size:13px;color:var(--muted)}.next-work>a:last-child{text-align:right;font:450 clamp(16px,2vw,23px)/1.5 var(--display)}.next-work small{display:block;color:var(--gold);font:11px/1.6 var(--body);letter-spacing:.13em}
+.enter-work{display:inline-flex;align-items:center;margin-top:20px;padding:7px 0;color:var(--gold);font-size:.87rem;border-bottom:1px solid currentColor}
+.folio-reading .project-files,.folio-reading .project-section{background:#f3efe5;color:#232b28;padding:clamp(18px,3vw,34px);margin:0;--text:#232b28;--line:#c7c0ad;--muted:#516055;--gold:#725d3d}.folio-reading .project-files{margin-top:26px}.folio-reading .project-section{border-top:1px solid #cbc4b2}.folio-reading .project-section p{color:#46504b}.folio-reading .asset-list a{color:#292e28}
+.folio-software .project-heading .work-preview{border-radius:13px;overflow:hidden}.folio-research .project-heading .work-preview{border-color:#627e7d70}.folio-physics .project-heading .work-preview{background:#e3e2da;padding:4px}

@@ -90,6 +90,13 @@ function renderAssets(project) {
 }
 
 function renderPage(project) {
+  const peers = projects.filter(p => p.category === project.category);
+  const next = peers[(peers.indexOf(project)+1) % peers.length];
+  const themes = {"物理与仿真":"physics","科研工程":"research","应用与工具":"software","模板与教学":"reading"};
+  const primary = catalogue[project.id][0].file;
+  const extension = path.extname(primary);
+  const action = project.id === "lens" ? "进入模拟器" : project.id === "class-notes" ? "翻阅专业核心" :
+    extension === ".zip" ? "下载作品包" : extension === ".pdf" ? "阅读原文" : "打开作品";
   const title = escapeHtml(project.title);
   const summary = escapeHtml(project.summary);
   const materials = project.materials.map(item => `<li>${escapeHtml(item)}</li>`).join("");
@@ -101,10 +108,11 @@ function renderPage(project) {
   <meta name="description" content="${summary}">
   <meta name="theme-color" content="#0c1421">
   <title>${title} · 光迹</title>
-  <link rel="stylesheet" href="../../style.css?v=folio4">
-  <link rel="stylesheet" href="../project.css?v=folio4">
+  <link rel="stylesheet" href="../../style.css?v=gallery7">
+  <link rel="stylesheet" href="../project.css?v=gallery7">
+  <link rel="stylesheet" href="../../assets/specimens.css">
 </head>
-<body>
+<body class="folio-${themes[project.category]}">
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -116,7 +124,7 @@ function renderPage(project) {
     <header class="project-heading"><div class="heading-copy">
       <p class="project-meta">${escapeHtml(project.category)}<span aria-hidden="true"> / </span>${escapeHtml(project.status)}</p>
       <h1>${title}</h1>
-      <p class="project-summary">${summary}</p></div>
+      <p class="project-summary">${summary}</p><a class="enter-work" href="../../${primary}"${extension === ".zip" ? " download" : ""}>${action}<span aria-hidden="true">　${extension === ".zip" ? "↓" : "↗"}</span></a></div>
 ${preview(project, catalogue[project.id], "../../")}
     </header>
     <section class="project-files" aria-labelledby="files-title">
@@ -130,6 +138,7 @@ ${renderAssets(project)}
       <ul class="framework">${materials}</ul>
       <p>${escapeHtml(project.reuse)}</p>
     </section>${renderCase(cases[project.id])}
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../${next.id}/"><small>同类下一件</small>${escapeHtml(next.title)}　→</a></nav>
   </main>
   <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>

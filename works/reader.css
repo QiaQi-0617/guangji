@@ -1,0 +1,5 @@
+@font-face{font-family:Folio;src:url("../assets/type/folio.woff");font-weight:200 900;font-display:swap}
+html{background:#ece9e1}body{max-width:880px!important;margin:0 auto!important;padding:0 clamp(22px,5vw,74px) 70px!important;background:#fbf8ef!important;color:#292d26!important;font:16px/1.92 system-ui,sans-serif!important;min-height:100vh}
+.reader-nav{display:flex;justify-content:space-between;padding:18px 0;border-bottom:1px solid #ccc8b8;font-size:13px}.reader-nav a{text-decoration:none;color:#625643}
+body header{padding:clamp(28px,5vw,54px) 0 18px;border-bottom:1px solid #bcb49d}
+body h1,body h2,body h3{font-family:Folio,"Songti SC",serif;font-weight:460;text-wrap:balance}body h1{font-size:clamp(34px,5vw,58px)!important;line-height:1.35}body h2{margin-top:34px;color:#284338;font-size:clamp(21px,3vw,29px)}body main{padding:12px 0 0}

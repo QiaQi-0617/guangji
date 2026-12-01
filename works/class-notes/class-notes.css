@@ -63,3 +63,4 @@ pre { margin: 0; padding: 1.1rem; overflow: auto; color: #f5f5ea; background: #2
   .meta { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.core-link a{display:block;margin:22px 0;padding:15px 20px;background:#1f3834;color:#ede8da;font-family:var(--serif);letter-spacing:.06em}
