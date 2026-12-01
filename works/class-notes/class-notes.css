@@ -64,3 +64,13 @@ pre { margin: 0; padding: 1.1rem; overflow: auto; color: #f5f5ea; background: #2
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .core-link a{display:block;margin:22px 0;padding:15px 20px;background:#1f3834;color:#ede8da;font-family:var(--serif);letter-spacing:.06em}
+
+@media screen {
+  .entry:hover,.core-link a { background:#12223b80; }
+  .core-link a { border-block:1px solid var(--rule); color:var(--accent); }
+  .desc { color:var(--muted); }
+  .code-thumb { background:#101c30; }
+  .hero h1, section h2, .wordmark { font-weight:450; letter-spacing:.06em; }
+  .reading pre { background:#071222ae; border-left:1px solid var(--line); }
+  .skip:focus { background:var(--paper); }
+}

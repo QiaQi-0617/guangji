@@ -1,4 +1,6 @@
+const readingLink = require("./reading-link.cjs");
 // Run from any directory with: node scripts/build-project-pages.cjs
+const lights = require("./star-lights.cjs");
 const preview = require("./work-preview.cjs");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -84,7 +86,7 @@ function renderAssets(project) {
     const readableSize = size < 1024 * 1024
       ? Math.max(1, Math.round(size / 1024)) + " KB"
       : (size / (1024 * 1024)).toFixed(1) + " MB";
-    const href = components.map(encodeURIComponent).join("/");
+    const href = readingLink(components.map(encodeURIComponent).join("/"));
     return `        <li><a href="../../${href}"${extension === "ZIP" ? " download" : ""}><strong>${escapeHtml(label)}</strong><small>${escapeHtml(extension)} · ${readableSize}</small></a></li>`;
   }).join("\n");
 }
@@ -92,7 +94,7 @@ function renderAssets(project) {
 function renderPage(project) {
   const peers = projects.filter(p => p.category === project.category);
   const next = peers[(peers.indexOf(project)+1) % peers.length];
-  const themes = {"物理与仿真":"physics","科研工程":"research","应用与工具":"software","模板与教学":"reading"};
+  const texture = lights[project.id][4];
   const primary = catalogue[project.id][0].file;
   const extension = path.extname(primary);
   const action = project.id === "lens" ? "进入模拟器" : project.id === "class-notes" ? "翻阅专业核心" :
@@ -109,10 +111,12 @@ function renderPage(project) {
   <meta name="theme-color" content="#0c1421">
   <title>${title} · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../project.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/specimens.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=sky">
 </head>
-<body class="folio-${themes[project.category]}">
+<body>
+  <div class="deep-sky" aria-hidden="true"></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -121,17 +125,18 @@ function renderPage(project) {
     </div>
   </header>
   <main id="project" class="project-sheet">
-    <header class="project-heading"><div class="heading-copy">
+    <header class="project-heading">
+      <img class="project-light" src="../../assets/starlight/${texture}.webp" width="640" height="640" alt="">
       <p class="project-meta">${escapeHtml(project.category)}<span aria-hidden="true"> / </span>${escapeHtml(project.status)}</p>
       <h1>${title}</h1>
-      <p class="project-summary">${summary}</p><a class="enter-work" href="../../${primary}"${extension === ".zip" ? " download" : ""}>${action}<span aria-hidden="true">　${extension === ".zip" ? "↓" : "↗"}</span></a></div>
-${preview(project, catalogue[project.id], "../../")}
+      <p class="project-summary">${summary}</p><a class="enter-work" href="../../${readingLink(primary)}"${extension === ".zip" ? " download" : ""}>${action}<span aria-hidden="true">　${extension === ".zip" ? "↓" : "↗"}</span></a>
     </header>
     <section class="project-files" aria-labelledby="files-title">
-      <h2 id="files-title">作品文件</h2>
+      <div><h2 id="files-title">作品文件</h2>
       <ul class="asset-list">
 ${renderAssets(project)}
-      </ul>
+      </ul></div>
+      ${preview(project, catalogue[project.id], "../../")}
     </section>
     <section class="project-section">
       <h2>项目框架</h2>

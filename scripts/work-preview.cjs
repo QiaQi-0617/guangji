@@ -1,3 +1,4 @@
+const readingLink = require("./reading-link.cjs");
 const images = {
   lens: ["assets/lens-verification.webp","引力透镜观测站的验证界面"],
   convection: ["notes/convection.webp","实验照片与径向剖面"],
@@ -27,8 +28,8 @@ module.exports = function preview(project, files, prefix = "") {
   const image = images[project.id];
   const destination = project.id === "diamond-gan" ? image[0] : files[0].file;
   if (image) {
-    return `<a class="work-preview" href="${prefix}${destination}" aria-label="打开作品，${image[1]}"><img src="${prefix}${image[0]}" alt="${image[1]}" loading="lazy"></a>`;
+    return `<a class="work-preview" href="${prefix}${readingLink(destination)}" aria-label="打开作品，${image[1]}"><img src="${prefix}${image[0]}" alt="${image[1]}" loading="lazy"></a>`;
   }
   const [style,caption,heading,lines] = specimens[project.id];
-  return `<a class="work-preview specimen ${style}" href="${prefix}${destination}"><small>${caption}</small><strong>${heading}</strong><span class="sample-lines">${lines.map(line=>`<span>${line}</span>`).join("")}</span></a>`;
+  return `<a class="work-preview specimen ${style}" href="${prefix}${readingLink(destination)}"><small>${caption}</small><strong>${heading}</strong><span class="sample-lines">${lines.map(line=>`<span>${line}</span>`).join("")}</span></a>`;
 };

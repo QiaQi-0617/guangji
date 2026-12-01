@@ -229,3 +229,9 @@ body { overflow-x:clip; }
   .galaxy::before,.twinkles i,.twinkles::after,.near .star-image,.chart,.galaxy { animation:none; }
   .twinkles { translate:none; }
 }
+
+.atlas-shell { overflow-x:clip; }
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto; }
+  dialog[open] #focused-orb { view-transition-name:project-star; }
+}

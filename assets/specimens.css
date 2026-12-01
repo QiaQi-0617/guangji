@@ -3,3 +3,5 @@
 .work-preview.paper{background:linear-gradient(110deg,#ede5d2,#faf6ec 55%,#e9e1d4);color:#453e32;border-left:5px solid #a3865d}
 .work-preview.code{background:linear-gradient(125deg,#19363e,#101b2a 78%);color:#e2ebe3;border:1px solid #637d7f}.code .sample-lines{color:#a9d0ca}
 .viewer-shell .work-preview.specimen{float:none;width:100%;min-height:0;margin:12px 0 0;padding:13px 17px;gap:6px}.viewer-shell .specimen strong{font-size:18px}.viewer-shell .sample-lines{font-size:11px;padding-top:5px;line-height:1.5}
+
+.viewer-shell .work-preview.specimen { color:#e2e7ed; background:linear-gradient(105deg,#12243b88,transparent); border:0; border-left:1px solid #c6b79270; }
