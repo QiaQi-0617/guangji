@@ -152,5 +152,11 @@
       "file": "works/literature-search/narration.html",
       "label": "阅读文献检索教学视频完整旁白"
     }
+  ],
+  "class-notes": [
+    {
+      "file": "works/class-notes/index.html",
+      "label": "翻阅课堂笔记"
+    }
   ]
 }

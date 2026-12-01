@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>画出列表操作的耗时 · 课堂笔记 · 光迹</title><link rel="stylesheet" href="class-notes.css"></head><body><header><a class="wordmark" href="../../">光迹</a><nav><a href="./">课堂笔记</a><a href="../../notes/">学习手记</a></nav></header><main class="reading"><p class="eyebrow">数据结构与算法 · 2025.03</p><h1>画出列表操作的耗时</h1><p class="lead">第四周课程答疑的键入笔记节选。原笔记中，li0 对应数据规模，li1 和 li2 分别对应 append 和 insert 的耗时。</p><h2>用两条折线比较</h2><pre><code>import matplotlib.pyplot as plt
+plt.plot(li0, li1, marker='o', linestyle='-', color='blue', label='append')
+plt.plot(li0, li2, marker='s', linestyle='--', color='red', label='insert')
+# 添加标题和标签
+plt.title('Test', fontsize=14)
+plt.xlabel('the size of data/10000', fontsize=12)
+plt.ylabel('t/s', fontsize=12)
+plt.legend()
+plt.grid(True)
+plt.show()</code></pre><h2>估计时间复杂度</h2><p>原笔记还记录了使用 big_o 时要准备的输入，包括待测函数、生成参数的函数与采样、重复测量的设置。</p><p class="back"><a href="./">← 返回课堂笔记</a></p></main></body></html>

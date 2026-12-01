@@ -9,8 +9,10 @@ const content = $("#viewer-content");
 const media = window.matchMedia("(prefers-reduced-motion: reduce)");
 let selected = null;
 let opener = null;
+const orb = $("#focused-orb");
 let flight = null;
-let transition = null;
+let closing = false;
+let detailTransitions = [];
 let paused = false;
 try { paused = localStorage.getItem("atlas-paused") === "yes"; } catch { /* Storage is optional. */ }
 
@@ -19,6 +21,12 @@ function updateMotion() {
   $("#motion").setAttribute("aria-pressed", String(paused || media.matches));
   $("#motion").setAttribute("aria-label", paused ? "播放星空动态" : "暂停星空动态");
   $("#motion").hidden = media.matches;
+  if (paused || media.matches) {
+    $(".atlas-map").style.removeProperty("--view-x");
+    $(".atlas-map").style.removeProperty("--view-y");
+    flight?.finish();
+    detailTransitions.forEach(animation => animation.finish());
+  }
 }
 function canAnimate() { return !paused && !media.matches && typeof Element.prototype.animate === "function"; }
 $("#motion").addEventListener("click", () => {
@@ -46,18 +54,22 @@ $("#map-mode").addEventListener("click", () => setView(false));
 $("#list-mode").addEventListener("click", () => setView(true));
 
 const field = $("#search");
-const category = $("#category");
+let activeCategory = "";
+const keys = [...document.querySelectorAll(".legend-key")];
 const panel = $("#search-panel");
-for (const group of groups) category.add(new Option(group.dataset.category, group.dataset.category));
+for (const key of keys) key.addEventListener("click", () => {
+  activeCategory = key.dataset.filter;
+  filter();
+});
 function filter() {
   const terms = field.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  root.classList.toggle("filtered", terms.length > 0);
+  for (const key of keys) key.setAttribute("aria-pressed", String(key.dataset.filter === activeCategory));
   let total = 0;
   for (const group of groups) {
     let count = 0;
     for (const star of group.querySelectorAll(".star")) {
       const matches = terms.every(term => star.dataset.words.toLowerCase().includes(term));
-      star.hidden = !matches || (category.value !== "" && group.dataset.category !== category.value);
+      star.hidden = !matches || (activeCategory !== "" && group.dataset.category !== activeCategory);
       if (!star.hidden) count++;
     }
     group.hidden = count === 0;
@@ -73,7 +85,7 @@ function setPanel(open) {
 }
 function clearSearch() {
   field.value = "";
-  category.value = "";
+  activeCategory = "";
   filter();
   setPanel(false);
 }
@@ -83,75 +95,106 @@ $("#reset").addEventListener("click", clearSearch);
 panel.addEventListener("submit", event => { event.preventDefault(); setPanel(false); });
 panel.addEventListener("keydown", event => { if (event.key === "Escape") setPanel(false); });
 field.addEventListener("input", filter);
-category.addEventListener("change", filter);
 window.addEventListener("pageshow", filter);
+
+const map = $(".atlas-map");
+let frame = 0;
+function pan(x,y) {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    if (!canAnimate() || viewer.open) return;
+    map.style.setProperty("--view-x", x + "px");
+    map.style.setProperty("--view-y", y + "px");
+  });
+}
+map.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || root.classList.contains("list")) return;
+  pan((event.clientX / innerWidth - .5) * 19, (event.clientY / innerHeight - .5) * 15);
+});
+map.addEventListener("pointerleave", () => pan(0,0));
 
 function peers(star) {
   return [...star.closest(".constellation").querySelectorAll(".star")].filter(anchor => !anchor.hidden);
 }
-function render(star, direction = 0) {
+function render(star) {
   selected = star;
   const group = star.closest(".constellation");
   const members = peers(star);
   $("#viewer-category").textContent = group.dataset.category;
+  $("#viewer-title").textContent = star.getAttribute("aria-label");
   viewer.style.setProperty("--star", getComputedStyle(group).getPropertyValue("--star"));
+  const art = star.querySelector(".body-image").cloneNode();
+  art.removeAttribute("class");
+  orb.style.setProperty("--hue",star.style.getPropertyValue("--hue"));
+  orb.style.setProperty("--light",getComputedStyle(star).getPropertyValue("--light"));
+  orb.replaceChildren(art);
   content.replaceChildren(document.getElementById("detail-" + star.dataset.id).content.cloneNode(true));
   $("#position").textContent = (members.indexOf(star) + 1) + " / " + members.length;
   $("#prev").disabled = $("#next").disabled = members.length < 2;
-  if (direction && canAnimate()) {
-    transition?.cancel();
-    transition = content.animate([
-      { opacity: .15, transform: `translateX(${direction * 12}px)` }, { opacity: 1, transform: "none" }
-    ], { duration: 245, easing: "ease-out" });
+  $(".viewer-shell").scrollTop = 0;
+}
+function originTransform(from) {
+  const to = $(".focus-stage").getBoundingClientRect();
+  const x = from.left + from.width / 2 - (to.left + to.width / 2);
+  const y = from.top + from.height / 2 - (to.top + to.height / 2);
+  return `translate3d(${x}px,${y}px,0) scale(${from.width / to.width})`;
+}
+function revealDetails(delay) {
+  detailTransitions.forEach(animation => animation.cancel());
+  detailTransitions = [];
+  if (!canAnimate()) return;
+  detailTransitions = [$(".focus-heading"),$(".viewer-shell")].map(node => node.animate(
+    [{opacity:0},{opacity:1}], {duration:230,delay,fill:"backwards",easing:"ease-out"}));
+}
+function approach(star, first) {
+  flight?.cancel();
+  const start = star.querySelector(".body-image").getBoundingClientRect();
+  render(star);
+  if (first) viewer.showModal();
+  if (canAnimate()) {
+    flight = orb.animate([{transform:originTransform(start)}, {transform:"none"}],
+      {duration:first ? 720 : 470,easing:"cubic-bezier(.32,.05,.17,1)"});
   }
+  revealDetails(first ? 320 : 150);
 }
 function advance(direction) {
+  if (closing) return;
   const members = peers(selected);
-  const next = (members.indexOf(selected) + direction + members.length) % members.length;
-  render(members[next], direction);
+  if (members.length < 2) return;
+  const index = (members.indexOf(selected) + direction + members.length) % members.length;
+  approach(members[index],false);
 }
 $("#prev").addEventListener("click", () => advance(-1));
 $("#next").addEventListener("click", () => advance(1));
 
-async function openStar(anchor) {
-  const ticket = {};
-  if (flight) flight.animation?.cancel();
-  flight = ticket;
-  opener = anchor;
-  if (canAnimate()) {
-    const box = anchor.querySelector(".light").getBoundingClientRect();
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const light = document.createElement("span");
-    light.className = "flying-star";
-    light.setAttribute("aria-hidden","true");
-    light.style.left = x + "px";
-    light.style.top = y + "px";
-    light.style.setProperty("--star", getComputedStyle(anchor).getPropertyValue("--star"));
-    document.body.append(light);
-    const dx = window.innerWidth / 2 - x, dy = window.innerHeight / 2 - y;
-    ticket.animation = light.animate([
-      { transform: "translate(0,0) scale(1)", opacity: 1 },
-      { transform: `translate(${dx}px,${dy}px) scale(4)`, opacity: .9, offset: .8 },
-      { transform: `translate(${dx}px,${dy}px) scale(9)`, opacity: 0 }
-    ], { duration: 470, easing: "cubic-bezier(.35,.08,.25,1)", fill: "forwards" });
-    try { await ticket.animation.finished; } catch { /* A newer selection replaced this flight. */ }
-    light.remove();
-  }
-  if (flight !== ticket) return;
-  flight = null;
-  render(anchor);
-  viewer.showModal();
-  if (canAnimate()) viewer.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "scale(1)" }], {duration: 230, easing: "ease-out"});
-}
 for (const star of stars) star.addEventListener("click", event => {
   if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || typeof viewer.showModal !== "function") return;
   event.preventDefault();
-  openStar(star);
+  opener = star;
+  approach(star,true);
 });
-viewer.querySelector(".close").addEventListener("click", () => viewer.close());
-viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
-viewer.addEventListener("close", () => { transition?.cancel(); opener?.focus({ preventScroll:true }); });
+async function leave() {
+  if (closing || !viewer.open) return;
+  closing = true;
+  const present = getComputedStyle(orb).transform;
+  flight?.cancel();
+  if (canAnimate()) {
+    const back = selected.querySelector(".body-image").getBoundingClientRect();
+    flight = orb.animate([{transform:present},{transform:originTransform(back),opacity:.3}],
+      {duration:310,easing:"ease-in",fill:"forwards"});
+    try { await flight.finished; } catch { /* Closing still restores the map. */ }
+  }
+  viewer.close();
+}
+viewer.querySelector(".close").addEventListener("click", leave);
+viewer.addEventListener("cancel", event => { event.preventDefault(); leave(); });
+viewer.addEventListener("click", event => { if (event.target === $(".observatory")) leave(); });
+viewer.addEventListener("close", () => {
+  closing = false;
+  flight?.cancel();
+  detailTransitions.forEach(animation => animation.cancel());
+  opener?.focus({preventScroll:true});
+});
 viewer.addEventListener("keydown", event => {
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
     event.preventDefault();
