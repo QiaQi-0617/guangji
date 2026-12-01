@@ -3,7 +3,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { projects } = require("../projects.js");
 
-const outputDirectory = path.resolve(__dirname, "../projects");
+const rootDirectory = path.resolve(__dirname, "..");
+const outputDirectory = path.join(rootDirectory, "projects");
+const catalogue = JSON.parse(fs.readFileSync(path.join(rootDirectory, "works/catalogue.json"), "utf8"));
 
 // Case notes and figures have already been published in the public archive.
 const cases = {
@@ -53,7 +55,7 @@ function renderCase(study) {
   const figure = study.figure;
   const image = figure ? `
       <figure class="project-figure">
-        <a href="${figure.src}" aria-label="查看大图，${escapeHtml(figure.alt)}"><img src="${figure.src}" width="${figure.width}" height="${figure.height}" alt="${escapeHtml(figure.alt)}"></a>
+        <a href="${figure.src}" aria-label="查看大图，${escapeHtml(figure.alt)}"><img src="${figure.src}" width="${figure.width}" height="${figure.height}" loading="lazy" alt="${escapeHtml(figure.alt)}"></a>
         <figcaption>${escapeHtml(figure.caption)}</figcaption>
       </figure>` : "";
   return `
@@ -64,19 +66,39 @@ function renderCase(study) {
     </section>`;
 }
 
+function renderAssets(project) {
+  const files = catalogue[project.id];
+  if (!Array.isArray(files) || files.length === 0) {
+    throw new Error("Missing public assets for " + project.id);
+  }
+  return files.map(({ file, label }) => {
+    const components = file.split("/");
+    if (components[0] !== "works" || components[1] !== project.id
+      || components.some(part => !part || part === "." || part === ".." || part.includes("\\"))) {
+      throw new Error("Invalid public file for " + project.id);
+    }
+    const size = fs.statSync(path.join(rootDirectory, file)).size;
+    if (!size) throw new Error("Empty public file: " + file);
+    const extension = path.extname(file).slice(1).toUpperCase();
+    const readableSize = size < 1024 * 1024
+      ? Math.max(1, Math.round(size / 1024)) + " KB"
+      : (size / (1024 * 1024)).toFixed(1) + " MB";
+    const href = components.map(encodeURIComponent).join("/");
+    return `        <li><a href="../../${href}"${extension === "ZIP" ? " download" : ""}><strong>${escapeHtml(label)}</strong><small>${escapeHtml(extension)} · ${readableSize}</small></a></li>`;
+  }).join("\n");
+}
+
 function renderPage(project) {
   const title = escapeHtml(project.title);
   const summary = escapeHtml(project.summary);
-  const materials = project.materials
-    .map((material) => `        <li>${escapeHtml(material)}</li>`)
-    .join("\n");
+  const materials = project.materials.map(escapeHtml).join("、");
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${summary}">
-  <meta name="theme-color" content="#faf9f6">
+  <meta name="theme-color" content="#0c1421">
   <title>${title} · 光迹</title>
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../project.css">
@@ -86,7 +108,7 @@ function renderPage(project) {
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="../../" aria-label="光迹首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
-      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目目录</a><a href="../../notes/">学习手记</a></nav>
+      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目星图</a><a href="../../notes/">学习手记</a></nav>
     </div>
   </header>
   <main id="project" class="project-sheet">
@@ -94,28 +116,30 @@ function renderPage(project) {
       <p class="project-meta">${escapeHtml(project.category)}<span aria-hidden="true"> / </span>${escapeHtml(project.status)}</p>
       <h1>${title}</h1>
       <p class="project-summary">${summary}</p>
-    </header>${renderCase(cases[project.id])}
-    <section class="project-section">
-      <h2>项目成果</h2>
-      <ul class="project-materials">
-${materials}
+    </header>
+    <section class="project-files" aria-labelledby="files-title">
+      <h2 id="files-title">作品文件</h2>
+      <ul class="asset-list">
+${renderAssets(project)}
       </ul>
     </section>
     <section class="project-section">
-      <h2>复用方法</h2>
+      <h2>项目框架</h2>
+      <p>${materials}。</p>
       <p>${escapeHtml(project.reuse)}</p>
-    </section>
-    <p class="project-terms">${project.tags.map(escapeHtml).join(" · ")}</p>
+    </section>${renderCase(cases[project.id])}
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目目录</a></div></footer>
+  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>
 `;
 }
 
-for (const project of projects) {
+const outputs = projects.map(project => {
   if (!/^[a-z0-9-]+$/.test(project.id)) throw new Error("Invalid project ID: " + project.id);
-  const directory = path.join(outputDirectory, project.id);
+  return { directory: path.join(outputDirectory, project.id), html: renderPage(project) };
+});
+for (const { directory, html } of outputs) {
   fs.mkdirSync(directory, { recursive: true });
-  fs.writeFileSync(path.join(directory, "index.html"), renderPage(project));
+  fs.writeFileSync(path.join(directory, "index.html"), html);
 }

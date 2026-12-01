@@ -1,58 +1,54 @@
+/* A quiet continuation of the atlas for reading documents and source files. */
+:root {
+  color-scheme: dark;
+  --paper: #0c1421;
+  --text: #eeeee8;
+  --muted: #aeb9c6;
+  --gold: #edca91;
+  --line: #334455;
+}
+body {
+  background: radial-gradient(ellipse at 85% -10%, #23334b 0, transparent 45%), var(--paper);
+}
+.site-header { background: transparent; }
+.site-footer { margin-top: 0; }
+.asset-list a { transition: background-color .16s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .asset-list a { transition: none; }
+}
 .project-sheet {
-  width: min(760px, calc(100% - 48px));
+  width: min(780px, calc(100% - 48px));
   margin: 0 auto;
-  padding: clamp(52px, 8vw, 100px) 0 clamp(56px, 8vw, 96px);
+  padding: clamp(38px, 7vw, 76px) 0 clamp(42px, 6vw, 76px);
 }
-.project-heading {
-  padding-bottom: clamp(32px, 5vw, 52px);
-  border-bottom: 1px solid var(--line);
-}
-.project-meta, .project-terms, .project-figure figcaption {
-  color: var(--muted);
-  font-size: .875rem;
-  line-height: 1.7;
-}
-.project-meta span { margin-inline: .55em; color: var(--gold); }
+.project-meta { margin: 0; font-size: .875rem; color: var(--gold); }
+.project-meta span { margin-inline: .5em; }
 .project-heading h1 {
-  margin: 15px 0 18px;
-  font: 600 clamp(2.4rem, 5.5vw, 4.4rem)/1.2 var(--display);
-  letter-spacing: -.025em;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
+  margin: 12px 0 14px; color: var(--text); font: 600 clamp(2.15rem, 5.3vw, 4.1rem)/1.2 var(--display);
+  letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere;
 }
-.project-summary {
-  max-width: 40em;
-  color: var(--muted);
-  font-size: clamp(1.0625rem, 2.2vw, 1.25rem);
-  line-height: 1.8;
+.project-summary { color: var(--muted); font-size: clamp(1rem, 2.1vw, 1.19rem); line-height: 1.8; }
+.project-files { margin-top: 30px; }
+.project-files h2, .project-section h2 { margin: 0 0 11px; font: 600 clamp(1.28rem, 2.7vw, 1.7rem)/1.4 var(--display); }
+.asset-list { padding: 0; margin: 0; list-style: none; border: 1px solid var(--line); border-left: 3px solid var(--gold); }
+.asset-list li + li { border-top: 1px solid var(--line); }
+.asset-list a {
+  padding: 16px 20px; display: flex; gap: 12px; align-items: center; justify-content: space-between;
+  background: color-mix(in srgb, var(--gold) 7%, transparent); color: var(--text);
 }
-.project-section { margin-top: clamp(30px, 4.5vw, 46px); }
-.project-section h2 {
-  margin: 0 0 12px;
-  font: 600 clamp(1.45rem, 3.1vw, 2rem)/1.45 var(--display);
-  letter-spacing: 0;
-}
-.project-section p, .project-materials {
-  line-height: 1.9;
-  max-width: 44em;
-  font-size: 1.0625rem;
-}
-.project-materials { padding-left: 1.25em; margin: 0; }
-.project-materials li + li { margin-top: 4px; }
-.project-materials li::marker { color: var(--gold); }
-.project-figure { margin: 24px 0 0; }
+.asset-list a:hover { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+.asset-list a:focus-visible { outline-offset: -3px; }
+.asset-list strong { font: 600 1.05rem/1.55 var(--body); overflow-wrap: anywhere; }
+.asset-list small { flex: none; font-size: .8125rem; color: var(--muted); }
+.project-section { margin-top: clamp(29px, 5vw, 45px); }
+.project-section p { margin: 8px 0 0; font-size: 1rem; line-height: 1.85; }
+.project-case { border-top: 1px solid var(--line); padding-top: 25px; }
+.project-figure { margin: 19px 0 0; }
 .project-figure a { display: block; }
 .project-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
-.project-figure figcaption { padding: 8px 0 0; }
-.project-note {
-  display: inline-block;
-  margin-top: 16px;
-  color: var(--gold);
-  text-decoration: underline;
-  text-underline-offset: .25em;
-}
-.project-terms { border-top: 1px solid var(--line); margin: 36px 0 0; padding-top: 16px; }
-@media (max-width: 480px) {
+.project-figure figcaption { padding: 7px 0 0; color: var(--muted); font-size: .875rem; }
+.project-note { display: inline-block; margin-top: 12px; color: var(--gold); text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 540px) {
   .project-sheet { width: calc(100% - 36px); }
-  .project-section p, .project-materials { font-size: 1rem; }
+  .asset-list a { align-items: flex-start; flex-direction: column; gap: 4px; padding: 14px 16px; }
 }

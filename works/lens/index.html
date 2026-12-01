@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>引力透镜模拟器 · 光迹</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080c13;color:#eae4d6;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main{max-width:920px;margin:auto;padding:clamp(22px,5vw,65px)}a{color:#c1bbaf;text-decoration:none}a:hover,a:focus-visible{color:white;text-decoration:underline}h1{font:400 clamp(30px,5vw,52px)/1.2 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.07em;margin:28px 0}section{display:grid;grid-template-columns:minmax(200px,1.45fr) minmax(180px,.75fr);gap:clamp(20px,4vw,44px);align-items:center}figure{margin:0;position:relative}canvas{width:100%;height:auto;display:block;border:1px solid #39404b;border-radius:50%;background:#070b12}figcaption{margin-top:12px;text-align:center;color:#a8aeb6;font-size:13px}fieldset{margin:0;padding:0;border:0}label,.readout{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14px}output,.readout span{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#f4c394}input{width:100%;margin:13px 0 25px;accent-color:#e8b687;cursor:pointer}.readout{border-top:1px solid #303641;padding-top:18px}.constants{color:#989eaa;font-size:12px;margin-top:8px}@media(max-width:620px){section{grid-template-columns:1fr}figure{max-width:440px;margin:auto}h1{margin:18px 0}fieldset{max-width:440px;width:100%;margin:auto}}
+</style>
+</head>
+<body><main>
+<a href="../../projects/lens/">← 引力透镜项目</a>
+<h1>引力透镜模拟器</h1>
+<section aria-label="球对称 NFW 透镜的像平面与参数">
+<figure><canvas width="481" height="481" id="sky" role="img" aria-label="球对称 NFW 透镜对高斯光源形成的像，中心暖色为透镜中心标记"></canvas><figcaption>像平面 · 视场 52″</figcaption></figure>
+<fieldset aria-label="透镜与光源参数">
+<label for="mass">晕质量 M₂₀₀ <output id="mOut" for="mass"></output></label><input id="mass" type="range" min="0.5" max="1.6" step="0.01" value="1.15">
+<label for="offset">光源偏移 <output id="bOut" for="offset"></output></label><input id="offset" type="range" min="-3" max="3" step=".05" value=".55">
+<label for="width">光源宽度 σ <output id="wOut" for="width"></output></label><input id="width" type="range" min=".15" max=".8" step=".01" value=".38">
+<div class="readout">爱因斯坦半径 <span id="radius"></span></div>
+<p class="constants">球对称 NFW · z<sub>l</sub> = 0.30 · z<sub>s</sub> = 3.00</p>
+</fieldset>
+</section></main>
+<script src="nfw_physics.js"></script>
+<script src="simulator.js"></script>
+</body></html>

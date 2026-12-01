@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="把光路、成像测量与真实案例验证串成一套桌面物理实验。">
-  <meta name="theme-color" content="#faf9f6">
+  <meta name="theme-color" content="#0c1421">
   <title>宇宙引力透镜观测站 · 光迹</title>
   <link rel="stylesheet" href="../../style.css">
   <link rel="stylesheet" href="../project.css">
@@ -14,7 +14,7 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="../../" aria-label="光迹首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
-      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目目录</a><a href="../../notes/">学习手记</a></nav>
+      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目星图</a><a href="../../notes/">学习手记</a></nav>
     </div>
   </header>
   <main id="project" class="project-sheet">
@@ -23,29 +23,28 @@
       <h1>宇宙引力透镜观测站</h1>
       <p class="project-summary">把光路、成像测量与真实案例验证串成一套桌面物理实验。</p>
     </header>
+    <section class="project-files" aria-labelledby="files-title">
+      <h2 id="files-title">作品文件</h2>
+      <ul class="asset-list">
+        <li><a href="../../works/lens/index.html"><strong>在线模拟 · 引力透镜</strong><small>HTML · 3 KB</small></a></li>
+        <li><a href="../../works/lens/lens-simulator.zip" download><strong>桌面模拟器 · 源码 ZIP</strong><small>ZIP · 7 KB</small></a></li>
+      </ul>
+    </section>
+    <section class="project-section">
+      <h2>项目框架</h2>
+      <p>macOS 科研版及原生源码、Windows PyQt6 工程与发行包、模型验证、设计报告与项目交接文档。</p>
+      <p>用同一组参数观察三维光路和二维像面，再对照真实案例复核像面上的测量尺度。</p>
+    </section>
     <section class="project-section project-case">
       <h2>用真实星系检查成像尺度</h2>
       <p>在 SDSS J0946+1006 的案例中，模型根据恒星光谱速度弥散预测内环角半径为 1.384 ± 0.234 角秒。文献参考值为 1.430 ± 0.010 角秒。把这两个量和各自的不确定度放在一起，就能检验模拟的成像尺度。</p>
       <figure class="project-figure">
-        <a href="../../assets/lens-verification.webp" aria-label="查看大图，宇宙引力透镜观测站科研版的验证中心界面"><img src="../../assets/lens-verification.webp" width="1150" height="663" alt="宇宙引力透镜观测站科研版的验证中心界面"></a>
+        <a href="../../assets/lens-verification.webp" aria-label="查看大图，宇宙引力透镜观测站科研版的验证中心界面"><img src="../../assets/lens-verification.webp" width="1150" height="663" loading="lazy" alt="宇宙引力透镜观测站科研版的验证中心界面"></a>
         <figcaption>科研版实机界面。验证中心将模型计算和核查过程放在同一个工作台中。</figcaption>
       </figure>
       <a class="project-note" href="../../notes/#lensing">学习手记 · 用双环星系检查透镜的成像尺度</a>
     </section>
-    <section class="project-section">
-      <h2>项目成果</h2>
-      <ul class="project-materials">
-        <li>macOS 科研版及原生源码</li>
-        <li>Windows PyQt6 工程与发行包</li>
-        <li>模型验证、设计报告与项目交接文档</li>
-      </ul>
-    </section>
-    <section class="project-section">
-      <h2>复用方法</h2>
-      <p>用同一组参数观察三维光路和二维像面，再对照真实案例复核像面上的测量尺度。</p>
-    </section>
-    <p class="project-terms">Swift · PyQt6 · NFW · J0946</p>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目目录</a></div></footer>
+  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>
