@@ -13,18 +13,12 @@ const orb = $("#focused-orb");
 let flight = null;
 let closing = false;
 let detailTransitions = [];
-let preference = null;
 let opening = [];
 let dustFrame = 0;
 const dust = $(".twinkles");
-try { preference = localStorage.getItem("atlas-paused"); } catch { /* Storage is optional. */ }
-
 function updateMotion() {
-  const still = preference === "yes" || (media.matches && preference !== "no");
-  root.classList.toggle("paused", still);
+  const still = media.matches;
   root.classList.toggle("motion-enabled", !still);
-  $("#motion").setAttribute("aria-pressed", String(still));
-  $("#motion").setAttribute("aria-label", still ? "播放星空动态" : "暂停星空动态");
   if (still) {
     flight?.finish();
     detailTransitions.forEach(animation => animation.finish());
@@ -37,25 +31,24 @@ function canAnimate() { return root.classList.contains("motion-enabled") && type
 function revealSky() {
   if (!canAnimate() || viewer.open) return;
   opening.forEach(animation => animation.cancel());
-  const ease = {duration:2500, easing:"cubic-bezier(.2,.62,.25,1)"};
+  const camera = {duration:6500, easing:"cubic-bezier(.16,.57,.24,1)"};
   opening = [$(".galaxy").animate([
-    { opacity:.38, scale:"1.085" }, { opacity:1, scale:"1" }
-  ], ease)];
+    {opacity:.67, scale:"1.37"}, {opacity:1, scale:"1"}
+  ], camera), dust.animate([
+    {opacity:.22, scale:"1.95"}, {opacity:.95, scale:"1"}
+  ], {...camera,duration:5300})];
   if (root.classList.contains("list")) return;
+  for (const chart of document.querySelectorAll(".chart")) {
+    opening.push(chart.animate([{scale:"1.17"}, {scale:"1"}], camera));
+  }
   for (const [i, star] of stars.entries()) {
     const art = star.querySelector(".star-image");
-    const delay = 65 + ((i * 7) % stars.length) * 40;
+    const delay = 120 + ((i * 7) % stars.length) * 64;
     opening.push(art.animate([
-      {opacity:.12,scale:".65"}, {opacity:1,scale:"1.23",offset:.57}, {opacity:1,scale:"1"}
-    ], {duration:1050,delay,fill:"backwards",easing:"ease-out"}));
+      {opacity:.16, scale:".68"}, {opacity:1, scale:"1.13",offset:.7}, {opacity:1, scale:"1"}
+    ], {duration:1800,delay,fill:"backwards",easing:"ease-out"}));
   }
 }
-$("#motion").addEventListener("click", () => {
-  preference = root.classList.contains("paused") ? "no" : "yes";
-  try { localStorage.setItem("atlas-paused", preference); } catch { /* Preference remains valid for this visit. */ }
-  updateMotion();
-  if (canAnimate()) revealSky();
-});
 media.addEventListener("change", updateMotion);
 updateMotion();
 
