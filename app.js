@@ -13,27 +13,64 @@ const orb = $("#focused-orb");
 let flight = null;
 let closing = false;
 let detailTransitions = [];
-let paused = false;
-try { paused = localStorage.getItem("atlas-paused") === "yes"; } catch { /* Storage is optional. */ }
+let preference = null;
+let opening = [];
+let dustFrame = 0;
+const dust = $(".twinkles");
+try { preference = localStorage.getItem("atlas-paused"); } catch { /* Storage is optional. */ }
 
 function updateMotion() {
-  root.classList.toggle("paused", paused || media.matches);
-  $("#motion").setAttribute("aria-pressed", String(paused || media.matches));
-  $("#motion").setAttribute("aria-label", paused ? "播放星空动态" : "暂停星空动态");
-  $("#motion").hidden = media.matches;
-  if (paused || media.matches) {
+  const still = preference === "yes" || (media.matches && preference !== "no");
+  root.classList.toggle("paused", still);
+  root.classList.toggle("motion-enabled", !still);
+  $("#motion").setAttribute("aria-pressed", String(still));
+  $("#motion").setAttribute("aria-label", still ? "播放星空动态" : "暂停星空动态");
+  if (still) {
     flight?.finish();
     detailTransitions.forEach(animation => animation.finish());
+    opening.forEach(animation => animation.finish());
+    cancelAnimationFrame(dustFrame);
   }
 }
-function canAnimate() { return !paused && !media.matches && typeof Element.prototype.animate === "function"; }
+function canAnimate() { return root.classList.contains("motion-enabled") && typeof Element.prototype.animate === "function"; }
+
+function revealSky() {
+  if (!canAnimate() || viewer.open) return;
+  opening.forEach(animation => animation.cancel());
+  const ease = {duration:2500, easing:"cubic-bezier(.2,.62,.25,1)"};
+  opening = [$(".galaxy").animate([
+    { opacity:.38, scale:"1.085" }, { opacity:1, scale:"1" }
+  ], ease)];
+  if (root.classList.contains("list")) return;
+  for (const [i, star] of stars.entries()) {
+    const art = star.querySelector(".star-image");
+    const delay = 65 + ((i * 7) % stars.length) * 40;
+    opening.push(art.animate([
+      {opacity:.12,scale:".65"}, {opacity:1,scale:"1.23",offset:.57}, {opacity:1,scale:"1"}
+    ], {duration:1050,delay,fill:"backwards",easing:"ease-out"}));
+  }
+}
 $("#motion").addEventListener("click", () => {
-  paused = !paused;
-  try { localStorage.setItem("atlas-paused", paused ? "yes" : "no"); } catch { /* Keep the preference for this visit. */ }
+  preference = root.classList.contains("paused") ? "no" : "yes";
+  try { localStorage.setItem("atlas-paused", preference); } catch { /* Preference remains valid for this visit. */ }
   updateMotion();
+  if (canAnimate()) revealSky();
 });
 media.addEventListener("change", updateMotion);
 updateMotion();
+
+function shiftDust(x,y) {
+  cancelAnimationFrame(dustFrame);
+  dustFrame = requestAnimationFrame(() => {
+    dust.style.setProperty("--dust-x", x + "px");
+    dust.style.setProperty("--dust-y", y + "px");
+  });
+}
+window.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse" || !canAnimate() || viewer.open) return;
+  shiftDust((event.clientX / innerWidth - .5) * 36, (event.clientY / innerHeight - .5) * 23);
+}, {passive:true});
+document.documentElement.addEventListener("pointerleave", () => { if (canAnimate()) shiftDust(0,0); });
 
 const glints = document.createDocumentFragment();
 for (let i = 0; i < 48; i++) {
@@ -41,7 +78,7 @@ for (let i = 0; i < 48; i++) {
   point.style.cssText = `--x:${(i * 61.803 + 4.4) % 100}%;--y:${(i * i * 3.737 + 2.8) % 100}%;--size:${i % 7 === 0 ? 2 : 1}px;--delay:-${i % 13}s;--speed:${3 + i % 6}s`;
   glints.append(point);
 }
-$(".twinkles").append(glints);
+dust.append(glints);
 
 function setView(list) {
   root.classList.toggle("list", list);
@@ -219,3 +256,5 @@ function legacyLink() {
 window.addEventListener("hashchange", legacyLink);
 legacyLink();
 root.classList.add("js");
+if (document.readyState === "complete") revealSky();
+else window.addEventListener("load", revealSky, {once:true});

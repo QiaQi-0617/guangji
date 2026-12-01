@@ -19,12 +19,12 @@ button,a,input,select { -webkit-tap-highlight-color: transparent; }
 .sr,.skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { position: fixed; top: 8px; left: 8px; z-index: 10; background: #10243a; padding: .5em 1em; }
 .sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.galaxy { position: absolute; inset: -2.5%; background: #070d19 url("assets/galaxy.webp") center 40% / cover no-repeat; animation: drift 72s ease-in-out infinite alternate; }
+.galaxy { position: absolute; inset: -2.5%; background: #070d19 url("assets/galaxy.webp") center 40% / cover no-repeat; animation: drift 24s ease-in-out infinite alternate; }
 .sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #090e1a40, transparent 22%, transparent 80%, #03081077), linear-gradient(90deg, #0909150f, transparent 66%, #06101b1f); }
 .twinkles, .twinkles i { position:absolute; }
-.twinkles { inset:0; }
+.twinkles { inset:-12px; translate:var(--dust-x,0px) var(--dust-y,0px); transition:translate 950ms cubic-bezier(.2,.62,.25,1); }
 .twinkles i { left: var(--x); top: var(--y); width: var(--size); height: var(--size); background: #e7f0ff; border-radius: 50%; box-shadow: 0 0 5px 1px #c6e5ff63; animation: shimmer var(--speed) var(--delay) ease-in-out infinite alternate; }
-@keyframes drift { from { transform:translate3d(-2px,1px,0); } to { transform:translate3d(5px,-3px,0); } }
+@keyframes drift { from { transform:translate3d(-5px,3px,0); } to { transform:translate3d(9px,-5px,0); } }
 @keyframes shimmer { from { opacity: .14; } to { opacity: .85; } }
 .paused .sky *, .paused .chart, .paused .star-image { animation-play-state: paused; }
 .atlas-shell { position: relative; width: min(1560px, 100%); min-height: 100svh; margin: 0 auto; padding: 0 clamp(24px, 5.1vw, 86px); display: flex; flex-direction: column; }
@@ -57,7 +57,7 @@ h1,h2,p { margin:0; }
 .c0 { --star:#eccb95; } .c1 { --star:#a1d0dc; } .c2 { --star:#c4bfed; } .c3 { --star:#e8bbac; }
 .atlas-map { position:relative; flex:1; width:100%; align-self:center; min-height:478px; margin-block:5px 14px; isolation:isolate; }
 .constellation { display:contents; }
-.chart { display:block; position:absolute; inset:0; pointer-events:none; animation:drift 72s ease-in-out infinite alternate; }
+.chart { display:block; position:absolute; inset:0; pointer-events:none; animation:drift 24s ease-in-out infinite alternate; }
 .sky { transition:transform .85s cubic-bezier(.2,.65,.22,1); }
 html:has(dialog[open]) .sky { transform:translate(var(--camera-x,0%),var(--camera-y,0%)) scale(1.065); }
 .constellation h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -159,15 +159,15 @@ dialog::backdrop { background:linear-gradient(90deg,#03081144,#040a1466 54%,#060
   .viewer-shell { top:10%; left:66%; right:4%; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .galaxy, .chart, .twinkles i { animation:none; }
-  html:has(dialog[open]) .sky { transform:none; }
+  html:not(.motion-enabled) :is(.galaxy,.chart,.twinkles i) { animation:none; }
+  html:not(.motion-enabled):has(dialog[open]) .sky { transform:none; }
   .atlas-shell, .star, .sky, .star-name { transition:none; }
 }
 
 .paused:has(dialog[open]) .sky { transform:none; }
 
 /* A single grazing meteor passes behind the project stars. */
-.twinkles::after { content:""; position:absolute; left:72%; top:22%; width:clamp(45px,7vw,105px); height:1px; background:linear-gradient(90deg,#f7f3e9, #dce4ff80 18%, transparent); opacity:0; transform-origin:left; animation:meteor 31s -25s linear infinite; }
+.twinkles::after { content:""; position:absolute; left:72%; top:22%; width:clamp(45px,7vw,105px); height:1px; background:linear-gradient(90deg,#f7f3e9, #dce4ff80 18%, transparent); opacity:0; transform-origin:left; animation:meteor 23s -20s linear infinite; }
 @keyframes meteor {
   0%, 94%, 100% { opacity:0; transform:translate(0,0) rotate(-27deg) scaleX(.25); }
   94.7% { opacity:.68; }
@@ -177,7 +177,7 @@ dialog::backdrop { background:linear-gradient(90deg,#03081144,#040a1466 54%,#060
 .c1 .star-image { animation-delay:-4s; }
 @keyframes scintillate { from { opacity:.78; } to { opacity:1; } }
 .paused .twinkles::after,.paused .star-image { animation-play-state:paused; }
-@media (prefers-reduced-motion:reduce) { .twinkles::after,.near .star-image { animation:none; } }
+@media (prefers-reduced-motion:reduce) { html:not(.motion-enabled) .twinkles::after, html:not(.motion-enabled) .near .star-image { animation:none; } }
 .mast h1 { font-weight:430; letter-spacing:.14em; }
 .focus-heading #viewer-title { font-weight:420; line-height:1.48; }
 .category-name { display:flex; align-items:center; gap:10px; }
@@ -199,3 +199,21 @@ dialog::backdrop { background:linear-gradient(90deg,#03081144,#040a1466 54%,#060
   .viewer-shell .files { clear:both; }
   .viewer-shell .summary:has(+.work-preview) { float:left; width:69%; margin-bottom:9px; }
 }
+
+/* Light travels through the photographed dust lanes. The mask reveals the
+   original clouds, so the moving highlights keep the texture of the galaxy. */
+.motion-enabled .galaxy::before, .paused .galaxy::before {
+  content:""; position:absolute; inset:0; background:inherit;
+  mix-blend-mode:screen; pointer-events:none;
+  mask-image:linear-gradient(117deg,transparent 27%,#0009 44%,#000 50%,transparent 68%);
+  mask-size:240% 100%; mask-repeat:no-repeat;
+  animation:galactic-light 11s ease-in-out infinite alternate;
+}
+@keyframes galactic-light {
+  from { mask-position:98% 0; opacity:.28; }
+  to { mask-position:8% 0; opacity:.62; }
+}
+.js .twinkles i { animation:shimmer var(--speed) var(--delay) ease-in-out infinite alternate, floating-dust 13s var(--delay) ease-in-out infinite alternate; }
+@keyframes floating-dust { from { transform:translate3d(-7px,5px,0); } to { transform:translate3d(13px,-8px,0); } }
+.paused .twinkles i,.paused .galaxy::before { animation-play-state:paused; }
+.paused .twinkles { transition:none; }
