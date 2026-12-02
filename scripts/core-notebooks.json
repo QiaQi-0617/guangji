@@ -1,0 +1,688 @@
+[
+  {
+    "id": "relativity",
+    "title": "广义相对论",
+    "texture": "pearl",
+    "books": [
+      {
+        "file": "notes-025",
+        "title": "H1 广相",
+        "pages": 7
+      },
+      {
+        "file": "notes-026",
+        "title": "H2 广相",
+        "pages": 8
+      },
+      {
+        "file": "notes-027",
+        "title": "H3广相",
+        "pages": 15
+      },
+      {
+        "file": "notes-028",
+        "title": "广义相对论与天体物理",
+        "pages": 21
+      }
+    ]
+  },
+  {
+    "id": "quantum",
+    "title": "量子力学",
+    "texture": "blue",
+    "books": [
+      {
+        "file": "notes-120",
+        "title": "zsl 量子力学 自学",
+        "pages": 6
+      },
+      {
+        "file": "notes-121",
+        "title": "第一次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-122",
+        "title": "第三次作业",
+        "pages": 13
+      },
+      {
+        "file": "notes-123",
+        "title": "第二次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-124",
+        "title": "第五次作业",
+        "pages": 3
+      },
+      {
+        "file": "notes-125",
+        "title": "第四次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-126",
+        "title": "量子力学 第七次作业",
+        "pages": 7
+      },
+      {
+        "file": "notes-127",
+        "title": "量子力学 第九次作业",
+        "pages": 6
+      },
+      {
+        "file": "notes-128",
+        "title": "量子力学 第六次作业",
+        "pages": 4
+      },
+      {
+        "file": "notes-129",
+        "title": "量子力学 第八次作业",
+        "pages": 6
+      },
+      {
+        "file": "notes-130",
+        "title": "朱世琳 量子力学",
+        "pages": 122
+      },
+      {
+        "file": "notes-132",
+        "title": "笔记 2026年11月12日",
+        "pages": 2
+      },
+      {
+        "file": "notes-133",
+        "title": "笔记 2026年11月3日",
+        "pages": 18
+      },
+      {
+        "file": "notes-135",
+        "title": "笔记 2026年9月20日",
+        "pages": 5
+      },
+      {
+        "file": "notes-136",
+        "title": "笔记 2026年9月27日",
+        "pages": 9
+      },
+      {
+        "file": "notes-137",
+        "title": "笔记 2026年9月9日",
+        "pages": 4
+      },
+      {
+        "file": "notes-138",
+        "title": "量子力学 期中review",
+        "pages": 66
+      },
+      {
+        "file": "notes-139",
+        "title": "量子力学 第一次作业",
+        "pages": 5
+      }
+    ]
+  },
+  {
+    "id": "electromagnetism",
+    "title": "电动力学",
+    "texture": "gold",
+    "books": [
+      {
+        "file": "notes-089",
+        "title": "期末review （学习）",
+        "pages": 47
+      },
+      {
+        "file": "notes-090",
+        "title": "电动力学 刘川",
+        "pages": 143
+      },
+      {
+        "file": "notes-091",
+        "title": "电动力学 期中复习",
+        "pages": 77
+      },
+      {
+        "file": "notes-092",
+        "title": "电动力学 第一次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-093",
+        "title": "电动力学 第三次作业",
+        "pages": 15
+      },
+      {
+        "file": "notes-094",
+        "title": "电动力学 第二次作业",
+        "pages": 9
+      },
+      {
+        "file": "notes-095",
+        "title": "电动力学第四次作业",
+        "pages": 14
+      },
+      {
+        "file": "notes-096",
+        "title": "笔记 2026年6月3日",
+        "pages": 14
+      }
+    ]
+  },
+  {
+    "id": "statistical",
+    "title": "统计力学",
+    "texture": "pearl",
+    "books": [
+      {
+        "file": "notes-098",
+        "title": "期中 review 统计力学 hhq",
+        "pages": 77
+      },
+      {
+        "file": "notes-099",
+        "title": "经典流体 作业2",
+        "pages": 8
+      },
+      {
+        "file": "notes-100",
+        "title": "统计力学 第一次作业",
+        "pages": 6
+      },
+      {
+        "file": "notes-101",
+        "title": "统计力学 第三次作业",
+        "pages": 9
+      },
+      {
+        "file": "notes-102",
+        "title": "统计力学 第二次作业",
+        "pages": 6
+      },
+      {
+        "file": "notes-103",
+        "title": "统计力学 第五次作业",
+        "pages": 10
+      },
+      {
+        "file": "notes-104",
+        "title": "统计力学 第四次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-105",
+        "title": "统计力学 经典流体 作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-106",
+        "title": "统计力学 黄华卿",
+        "pages": 107
+      },
+      {
+        "file": "notes-107",
+        "title": "量子理想气体 作业",
+        "pages": 9
+      }
+    ]
+  },
+  {
+    "id": "mechanics",
+    "title": "理论力学",
+    "texture": "amber",
+    "books": [
+      {
+        "file": "notes-048",
+        "title": "2026春 理论力学 作业1",
+        "pages": 9
+      },
+      {
+        "file": "notes-049",
+        "title": "理论力学 Friendshao",
+        "pages": 120
+      },
+      {
+        "file": "notes-050",
+        "title": "理论力学 review",
+        "pages": 8
+      },
+      {
+        "file": "notes-051",
+        "title": "理论力学 作业2",
+        "pages": 6
+      },
+      {
+        "file": "notes-052",
+        "title": "理论力学 作业3",
+        "pages": 5
+      },
+      {
+        "file": "notes-053",
+        "title": "理论力学 作业4",
+        "pages": 9
+      },
+      {
+        "file": "notes-054",
+        "title": "理论力学 作业5",
+        "pages": 9
+      },
+      {
+        "file": "notes-055",
+        "title": "理论力学 期末review",
+        "pages": 82
+      },
+      {
+        "file": "notes-056",
+        "title": "笔记 2026年6月12日",
+        "pages": 11
+      }
+    ]
+  },
+  {
+    "id": "methods-i",
+    "title": "数学物理方法（上）",
+    "texture": "violet",
+    "books": [
+      {
+        "file": "notes-030",
+        "title": "习题课",
+        "pages": 13
+      },
+      {
+        "file": "notes-031",
+        "title": "数学物理方法",
+        "pages": 170
+      },
+      {
+        "file": "notes-034",
+        "title": "数理期末review",
+        "pages": 82
+      },
+      {
+        "file": "notes-035",
+        "title": "期中review",
+        "pages": 57
+      },
+      {
+        "file": "notes-036",
+        "title": "笔记 2025年4月28日",
+        "pages": 17
+      },
+      {
+        "file": "notes-037",
+        "title": "笔记 2025年6月3日",
+        "pages": 1
+      },
+      {
+        "file": "notes-038",
+        "title": "练习",
+        "pages": 18
+      }
+    ]
+  },
+  {
+    "id": "methods-ii",
+    "title": "数学物理方法（下）",
+    "texture": "blue",
+    "books": [
+      {
+        "file": "notes-039",
+        "title": "11",
+        "pages": 3
+      },
+      {
+        "file": "notes-040",
+        "title": "技巧总结",
+        "pages": 1
+      },
+      {
+        "file": "notes-041",
+        "title": "数学物理方法下 ldp",
+        "pages": 101
+      },
+      {
+        "file": "notes-042",
+        "title": "数学物理方法下 第五次作业",
+        "pages": 9
+      },
+      {
+        "file": "notes-043",
+        "title": "数理方法下 课后review",
+        "pages": 7
+      },
+      {
+        "file": "notes-044",
+        "title": "期中复习",
+        "pages": 76
+      },
+      {
+        "file": "notes-045",
+        "title": "期末复习",
+        "pages": 88
+      },
+      {
+        "file": "notes-046",
+        "title": "笔记 2025年12月9日",
+        "pages": 6
+      }
+    ]
+  },
+  {
+    "id": "methods-topics",
+    "title": "数学物理方法专题",
+    "texture": "gold",
+    "books": [
+      {
+        "file": "notes-047",
+        "title": "数学物理方法专题",
+        "pages": 1
+      }
+    ]
+  },
+  {
+    "id": "theory-i",
+    "title": "理论物理基础 I",
+    "texture": "double",
+    "books": [
+      {
+        "file": "notes-064",
+        "title": "理论物理基础 复习",
+        "pages": 72
+      },
+      {
+        "file": "notes-065",
+        "title": "理论物理基础 期末复习",
+        "pages": 63
+      },
+      {
+        "file": "notes-066",
+        "title": "理论物理基础I 习题课",
+        "pages": 4
+      },
+      {
+        "file": "notes-067",
+        "title": "理论物理基础I",
+        "pages": 166
+      },
+      {
+        "file": "notes-068",
+        "title": "笔记 2025年11月21日",
+        "pages": 4
+      },
+      {
+        "file": "notes-069",
+        "title": "笔记 2025年12月22日",
+        "pages": 3
+      },
+      {
+        "file": "notes-070",
+        "title": "笔记 2025年12月2日",
+        "pages": 4
+      },
+      {
+        "file": "notes-071",
+        "title": "笔记 2026年1月6日",
+        "pages": 7
+      }
+    ]
+  },
+  {
+    "id": "theory-ii",
+    "title": "理论物理基础 II",
+    "texture": "violet",
+    "books": [
+      {
+        "file": "notes-072",
+        "title": "wf思路",
+        "pages": 15
+      },
+      {
+        "file": "notes-073",
+        "title": "汪志诚 热力学与统计物理",
+        "pages": 11
+      },
+      {
+        "file": "notes-074",
+        "title": "理论物理基础2 第七次作业",
+        "pages": 13
+      },
+      {
+        "file": "notes-075",
+        "title": "理论物理基础2 第六次作业",
+        "pages": 12
+      },
+      {
+        "file": "notes-076",
+        "title": "理论物理基础II 期中review",
+        "pages": 97
+      },
+      {
+        "file": "notes-077",
+        "title": "理论物理基础II 第四次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-078",
+        "title": "理论物理基础II",
+        "pages": 208
+      },
+      {
+        "file": "notes-079",
+        "title": "笔记 2026年3月9日",
+        "pages": 15
+      },
+      {
+        "file": "notes-080",
+        "title": "笔记 2026年4月1日",
+        "pages": 8
+      },
+      {
+        "file": "notes-081",
+        "title": "笔记 2026年5月30日",
+        "pages": 9
+      },
+      {
+        "file": "notes-082",
+        "title": "笔记 2026年5月5日",
+        "pages": 7
+      },
+      {
+        "file": "notes-083",
+        "title": "笔记 2026年6月13日",
+        "pages": 19
+      },
+      {
+        "file": "notes-084",
+        "title": "第一次作业",
+        "pages": 5
+      },
+      {
+        "file": "notes-085",
+        "title": "第二次作业",
+        "pages": 10
+      },
+      {
+        "file": "notes-086",
+        "title": "量子力学  学习",
+        "pages": 17
+      },
+      {
+        "file": "notes-087",
+        "title": "量子力学 期末review",
+        "pages": 66
+      }
+    ]
+  },
+  {
+    "id": "computational",
+    "title": "计算物理",
+    "texture": "pearl",
+    "books": [
+      {
+        "file": "notes-108",
+        "title": "计算物理 Part 2-1 · 手写补页",
+        "pages": 2
+      },
+      {
+        "file": "notes-109",
+        "title": "计算物理 Part 1-2 · 手写补页",
+        "pages": 2
+      },
+      {
+        "file": "notes-110",
+        "title": "计算物理 Part 1-3 · 手写补页",
+        "pages": 2
+      },
+      {
+        "file": "notes-117",
+        "title": "笔记 2026年11月8日",
+        "pages": 2
+      },
+      {
+        "file": "notes-118",
+        "title": "笔记 2026年7月21日",
+        "pages": 12
+      },
+      {
+        "file": "notes-119",
+        "title": "计算物理 hw2",
+        "pages": 8
+      }
+    ]
+  },
+  {
+    "id": "electives",
+    "title": "专业选修",
+    "texture": "amber",
+    "books": [
+      {
+        "file": "notes-002",
+        "title": "大气科学导论 第三次作业",
+        "pages": 2
+      },
+      {
+        "file": "notes-003",
+        "title": "大气科学导论 第五章作业",
+        "pages": 2
+      },
+      {
+        "file": "notes-004",
+        "title": "大气科学导论 第四次作业",
+        "pages": 1
+      },
+      {
+        "file": "notes-005",
+        "title": "大气科学导论 第七章作业",
+        "pages": 2
+      },
+      {
+        "file": "notes-006",
+        "title": "大气科学导论 俞妍",
+        "pages": 16
+      },
+      {
+        "file": "notes-007",
+        "title": "大气科学导论 第九章",
+        "pages": 1
+      },
+      {
+        "file": "notes-008",
+        "title": "大气科学导论 第二次作业",
+        "pages": 4
+      },
+      {
+        "file": "notes-009",
+        "title": "大气科学导论 第八章",
+        "pages": 2
+      },
+      {
+        "file": "notes-010",
+        "title": "宇宙中的暗物质 大作业",
+        "pages": 11
+      },
+      {
+        "file": "notes-011",
+        "title": "宇宙中的暗物质 期中",
+        "pages": 7
+      },
+      {
+        "file": "notes-012",
+        "title": "宇宙中的暗物质",
+        "pages": 43
+      },
+      {
+        "file": "notes-013",
+        "title": "笔记 2025年12月21日",
+        "pages": 1
+      },
+      {
+        "file": "notes-014",
+        "title": "笔记 2025年12月3日",
+        "pages": 2
+      },
+      {
+        "file": "notes-016",
+        "title": "行星地球科学 专题七",
+        "pages": 2
+      },
+      {
+        "file": "notes-017",
+        "title": "行星地球科学 期中",
+        "pages": 1
+      },
+      {
+        "file": "notes-018",
+        "title": "行星地球科学 第九章",
+        "pages": 3
+      },
+      {
+        "file": "notes-019",
+        "title": "行星地球科学 第五章作业",
+        "pages": 2
+      },
+      {
+        "file": "notes-020",
+        "title": "行星地球科学 第八章作业",
+        "pages": 2
+      },
+      {
+        "file": "notes-021",
+        "title": "行星地球科学 第六章作业",
+        "pages": 2
+      },
+      {
+        "file": "notes-022",
+        "title": "行星地球科学 第四章作业",
+        "pages": 3
+      },
+      {
+        "file": "notes-023",
+        "title": "行星地球科学",
+        "pages": 25
+      },
+      {
+        "file": "notes-024",
+        "title": "行星地球科学第二次作业",
+        "pages": 2
+      }
+    ]
+  },
+  {
+    "id": "theoretical",
+    "title": "理论物理旁听",
+    "texture": "violet",
+    "books": [
+      {
+        "file": "notes-059",
+        "title": "理论力学旁听",
+        "pages": 82
+      },
+      {
+        "file": "notes-060",
+        "title": "电动力学",
+        "pages": 13
+      }
+    ]
+  }
+]

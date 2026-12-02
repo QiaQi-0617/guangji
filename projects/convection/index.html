@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>非线性热对流斑图 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,24 +23,28 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/amber.webp" width="640" height="640" alt="">
-      <p class="project-meta">物理与仿真<span aria-hidden="true"> / </span>已有复现工程</p>
-      <h1>非线性热对流斑图</h1>
-      <p class="project-summary">将斑图图像处理、空间尺度提取和报告排版放进同一份实验工程。</p><a class="enter-work" href="../../works/convection/results.read.html">阅读原文<span aria-hidden="true">　↗</span></a>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/amber.webp" width="640" height="640" alt="">
+        <p class="project-meta">物理与仿真</p>
+        <h1>非线性热对流斑图</h1>
+        <a class="enter-work" href="../../works/convection/results.read.html">阅读原文</a>
+      </div>
+      <a class="work-preview" href="../../works/convection/results.read.html" aria-label="打开作品，实验照片与径向剖面"><img src="../../notes/convection.webp" alt="实验照片与径向剖面" loading="lazy"></a>
     </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
         <li><a href="../../works/convection/results.read.html"><strong>实验报告 · 结果节选</strong><small>PDF · 6.6 MB</small></a></li>
         <li><a href="../../works/convection/temperatures.csv"><strong>温度测量表 · CSV</strong><small>CSV · 1 KB</small></a></li>
-      </ul></div>
-      <a class="work-preview" href="../../works/convection/results.read.html" aria-label="打开作品，实验照片与径向剖面"><img src="../../notes/convection.webp" alt="实验照片与径向剖面" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>图像与数值分析脚本</li><li>斑图、空间尺度与残差图件</li><li>报告正文和编译复现说明</li></ul>
-      <p>先复现已有斑图的空间尺度，再用相同的图像分析流程比较下一批实验图像。</p>
-    </section>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">将斑图图像处理、空间尺度提取和报告排版放进同一份实验工程。</p>
+        <ul class="framework"><li>图像与数值分析脚本</li><li>斑图、空间尺度与残差图件</li><li>报告正文和编译复现说明</li></ul>
+        <p class="reuse">先复现已有斑图的空间尺度，再用相同的图像分析流程比较下一批实验图像。</p>
+
     <section class="project-section project-case">
       <h2>从照片中辨认第一圈卷纹</h2>
       <p>逐档加热 2 mm 水层时，怎样确定卷纹开始清晰可辨？沿同一扇区取径向灰度剖面，再比较空间频谱。从 750 mA 到 800 mA，卷纹频带占分析频带总功率的份额从 34% 增至 87%。</p>
@@ -49,8 +54,9 @@
       </figure>
       <a class="project-note" href="../../notes/#convection">学习手记 · 水层里，第一圈条纹什么时候出现？</a>
     </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../electro-optic/"><small>同类下一件</small>晶体电光效应实验　→</a></nav>
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../electro-optic/"><small>下一件</small>晶体电光效应实验</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

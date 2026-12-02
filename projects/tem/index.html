@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>TEM OneView 标定 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,26 +23,31 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/pearl.webp" width="640" height="640" alt="">
-      <p class="project-meta">物理与仿真<span aria-hidden="true"> / </span>已有分析与报告工程</p>
-      <h1>TEM OneView 标定</h1>
-      <p class="project-summary">将透射电子显微镜的尺度标定、出图和报告整理成可复查流程。</p><a class="enter-work" href="../../works/tem/results.read.html">阅读原文<span aria-hidden="true">　↗</span></a>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/pearl.webp" width="640" height="640" alt="">
+        <p class="project-meta">物理与仿真</p>
+        <h1>TEM OneView 标定</h1>
+        <a class="enter-work" href="../../works/tem/results.read.html">阅读原文</a>
+      </div>
+      <a class="work-preview" href="../../works/tem/results.read.html" aria-label="打开作品，电镜标定报告原页"><img src="../../assets/previews/tem.webp" alt="电镜标定报告原页" loading="lazy"></a>
     </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
         <li><a href="../../works/tem/results.read.html"><strong>实验报告 · 结果节选</strong><small>PDF · 557 KB</small></a></li>
         <li><a href="../../works/tem/diffraction-spots.csv"><strong>衍射斑点坐标 · CSV</strong><small>CSV · 2 KB</small></a></li>
-      </ul></div>
-      <a class="work-preview" href="../../works/tem/results.read.html" aria-label="打开作品，电镜标定报告原页"><img src="../../assets/previews/tem.webp" alt="电镜标定报告原页" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>标定分析与绘图脚本</li><li>标定报告与渲染核查工具</li></ul>
-      <p>对另一批显微图像使用同一套尺度标定与出图流程，并比较结果。</p>
-    </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../optical-pumping/"><small>同类下一件</small>光泵浦磁共振实验　→</a></nav>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">将透射电子显微镜的尺度标定、出图和报告整理成可复查流程。</p>
+        <ul class="framework"><li>标定分析与绘图脚本</li><li>标定报告与渲染核查工具</li></ul>
+        <p class="reuse">对另一批显微图像使用同一套尺度标定与出图流程，并比较结果。</p>
+
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../optical-pumping/"><small>下一件</small>光泵浦磁共振实验</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

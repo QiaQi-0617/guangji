@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>LaTeX 实时预览插件 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,25 +23,30 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/blue.webp" width="640" height="640" alt="">
-      <p class="project-meta">应用与工具<span aria-hidden="true"> / </span>可复用工作流</p>
-      <h1>LaTeX 实时预览插件</h1>
-      <p class="project-summary">在 Codex 中编译 XeLaTeX 工程，持续更新 PDF 预览。</p><a class="enter-work" href="../../works/latex-preview/latex-live-preview.zip" download>下载作品包<span aria-hidden="true">　↓</span></a>
-    </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
-        <li><a href="../../works/latex-preview/latex-live-preview.zip" download><strong>实时编译服务源码</strong><small>ZIP · 5 KB</small></a></li>
-      </ul></div>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/blue.webp" width="640" height="640" alt="">
+        <p class="project-meta">应用与工具</p>
+        <h1>LaTeX 实时预览插件</h1>
+        <a class="enter-work" href="../../works/latex-preview/latex-live-preview.zip" download>下载作品包</a>
+      </div>
       <a class="work-preview specimen code" href="../../works/latex-preview/latex-live-preview.zip"><small>latex_live_mcp.py</small><strong>编译与监听</strong><span class="sample-lines"><span>latex_build_once</span><span>latex_watch_start</span><span>latex_watch_status</span><span>latex_watch_stop</span></span></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>插件说明与技能入口</li><li>编译与监听 MCP 脚本</li></ul>
-      <p>把编译和文件监听流程用于下一份 XeLaTeX 工程，随修改检查 PDF 版面。</p>
-    </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../vscode/"><small>同类下一件</small>VS Code 个人环境配置　→</a></nav>
+    </header>
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
+        <li><a href="../../works/latex-preview/latex-live-preview.zip" download><strong>实时编译服务源码</strong><small>ZIP · 5 KB</small></a></li>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">在 Codex 中编译 XeLaTeX 工程，持续更新 PDF 预览。</p>
+        <ul class="framework"><li>插件说明与技能入口</li><li>编译与监听 MCP 脚本</li></ul>
+        <p class="reuse">把编译和文件监听流程用于下一份 XeLaTeX 工程，随修改检查 PDF 版面。</p>
+
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../vscode/"><small>下一件</small>VS Code 个人环境配置</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

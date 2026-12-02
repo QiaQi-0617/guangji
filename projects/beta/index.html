@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>β 粒子相对论模拟 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,26 +23,31 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/double.webp" width="640" height="640" alt="">
-      <p class="project-meta">物理与仿真<span aria-hidden="true"> / </span>已有分析与报告工程</p>
-      <h1>β 粒子相对论模拟</h1>
-      <p class="project-summary">把相对论模拟实验的数据处理、表格与正式报告放到同一份工程。</p><a class="enter-work" href="../../works/beta/results.read.html">阅读原文<span aria-hidden="true">　↗</span></a>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/double.webp" width="640" height="640" alt="">
+        <p class="project-meta">物理与仿真</p>
+        <h1>β 粒子相对论模拟</h1>
+        <a class="enter-work" href="../../works/beta/results.read.html">阅读原文</a>
+      </div>
+      <a class="work-preview" href="../../works/beta/results.read.html" aria-label="打开作品，模拟能谱报告原页"><img src="../../assets/previews/beta.webp" alt="模拟能谱报告原页" loading="lazy"></a>
     </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
         <li><a href="../../works/beta/results.read.html"><strong>实验报告 · 结果节选</strong><small>PDF · 465 KB</small></a></li>
         <li><a href="../../works/beta/spectra.csv"><strong>十二组模拟能谱 · CSV</strong><small>CSV · 101 KB</small></a></li>
-      </ul></div>
-      <a class="work-preview" href="../../works/beta/results.read.html" aria-label="打开作品，模拟能谱报告原页"><img src="../../assets/previews/beta.webp" alt="模拟能谱报告原页" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>数据分析脚本</li><li>实验结果表与可编辑的报告</li></ul>
-      <p>用同一组分析步骤从测量数据生成结果表，再对照相对论模型检查计算结果。</p>
-    </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../tem/"><small>同类下一件</small>TEM OneView 标定　→</a></nav>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">把相对论模拟实验的数据处理、表格与正式报告放到同一份工程。</p>
+        <ul class="framework"><li>数据分析脚本</li><li>实验结果表与可编辑的报告</li></ul>
+        <p class="reuse">用同一组分析步骤从测量数据生成结果表，再对照相对论模型检查计算结果。</p>
+
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../tem/"><small>下一件</small>TEM OneView 标定</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

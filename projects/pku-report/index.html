@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>北大物理实验报告模板 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,25 +23,30 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/violet.webp" width="640" height="640" alt="">
-      <p class="project-meta">模板与教学<span aria-hidden="true"> / </span>可直接套用</p>
-      <h1>北大物理实验报告模板</h1>
-      <p class="project-summary">Word 和 LaTeX 两套起始文件，保留固定版式、图表公式规则和数据处理提示。</p><a class="enter-work" href="../../works/pku-report/lab-template.zip" download>下载作品包<span aria-hidden="true">　↓</span></a>
-    </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
-        <li><a href="../../works/pku-report/lab-template.zip" download><strong>下载可编辑 LaTeX 报告模板（ZIP）</strong><small>ZIP · 4 KB</small></a></li>
-      </ul></div>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/violet.webp" width="640" height="640" alt="">
+        <p class="project-meta">模板与教学</p>
+        <h1>北大物理实验报告模板</h1>
+        <a class="enter-work" href="../../works/pku-report/lab-template.zip" download>下载作品包</a>
+      </div>
       <a class="work-preview" href="../../works/pku-report/lab-template.zip" aria-label="打开作品，可编辑报告模板的编译原页"><img src="../../assets/previews/pku-report.webp" alt="可编辑报告模板的编译原页" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>Word 实验报告模板</li><li>LaTeX 主文件与版式样式包</li><li>使用说明、版式预览和编译核查</li></ul>
-      <p>复制模板，换入新实验的图和数据，再依次核对单位、不确定度和有效数字。</p>
-    </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../quantum/"><small>同类下一件</small>量子力学一学期讲义　→</a></nav>
+    </header>
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
+        <li><a href="../../works/pku-report/lab-template.zip" download><strong>下载可编辑 LaTeX 报告模板（ZIP）</strong><small>ZIP · 4 KB</small></a></li>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">Word 和 LaTeX 两套起始文件，保留固定版式、图表公式规则和数据处理提示。</p>
+        <ul class="framework"><li>Word 实验报告模板</li><li>LaTeX 主文件与版式样式包</li><li>使用说明、版式预览和编译核查</li></ul>
+        <p class="reuse">复制模板，换入新实验的图和数据，再依次核对单位、不确定度和有效数字。</p>
+
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../quantum/"><small>下一件</small>量子力学一学期讲义</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

@@ -1,0 +1,12 @@
+@import url("reading.css");
+main.archive-course { width:min(850px,calc(100% - 40px)); padding-bottom:40px; }
+.archive-course header { padding-bottom:36px; }
+.archive-list { margin:0; padding:0; list-style:none; }
+.archive-list a { display:grid; grid-template-columns:40px minmax(0,1fr) max-content; align-items:center; gap:10px; border-top:1px solid var(--line); padding:.66rem 0; }
+.archive-list a:hover { color:var(--gold); }
+.archive-list img { width:40px; height:40px; mix-blend-mode:screen; transition:scale .3s; }
+.archive-list a:hover img { scale:1.35; }
+.archive-list small { color:var(--muted); }
+.archive-course label { display:block; margin:0 0 1.15rem; }
+.archive-course input { width:min(16rem,100%); font:inherit; padding:.35rem .65rem; color:inherit; border:1px solid var(--line); background:#0c1629bd; }
+[hidden] { display:none; }

@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>宇宙引力透镜观测站 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,24 +23,28 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/pearl.webp" width="640" height="640" alt="">
-      <p class="project-meta">物理与仿真<span aria-hidden="true"> / </span>已有桌面成品</p>
-      <h1>宇宙引力透镜观测站</h1>
-      <p class="project-summary">把光路、成像测量与真实案例验证串成一套桌面物理实验。</p><a class="enter-work" href="../../works/lens/index.html">进入模拟器<span aria-hidden="true">　↗</span></a>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/pearl.webp" width="640" height="640" alt="">
+        <p class="project-meta">物理与仿真</p>
+        <h1><span>宇宙引力透镜</span> <span>观测站</span></h1>
+        <a class="enter-work" href="../../works/lens/index.html">进入模拟器</a>
+      </div>
+      <a class="work-preview lens-art" href="../../works/lens/index.html" aria-label="爱因斯坦环示意，进入引力透镜模拟器"><img src="../../assets/einstein-ring.webp" alt="" width="1672" height="941"></a>
     </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
         <li><a href="../../works/lens/index.html"><strong>在线模拟 · 引力透镜</strong><small>HTML · 3 KB</small></a></li>
         <li><a href="../../works/lens/lens-simulator.zip" download><strong>桌面模拟器 · 源码 ZIP</strong><small>ZIP · 7 KB</small></a></li>
-      </ul></div>
-      <a class="work-preview" href="../../works/lens/index.html" aria-label="打开作品，引力透镜观测站的验证界面"><img src="../../assets/lens-verification.webp" alt="引力透镜观测站的验证界面" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>macOS 科研版及原生源码</li><li>Windows PyQt6 工程与发行包</li><li>模型验证、设计报告与项目交接文档</li></ul>
-      <p>用同一组参数观察三维光路和二维像面，再对照真实案例复核像面上的测量尺度。</p>
-    </section>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">把光路、成像测量与真实案例验证串成一套桌面物理实验。</p>
+        <ul class="framework"><li>macOS 科研版及原生源码</li><li>Windows PyQt6 工程与发行包</li><li>模型验证、设计报告与项目交接文档</li></ul>
+        <p class="reuse">用同一组参数观察三维光路和二维像面，再对照真实案例复核像面上的测量尺度。</p>
+
     <section class="project-section project-case">
       <h2>用真实星系检查成像尺度</h2>
       <p>在 SDSS J0946+1006 的案例中，模型根据恒星光谱速度弥散预测内环角半径为 1.384 ± 0.234 角秒。文献参考值为 1.430 ± 0.010 角秒。把这两个量和各自的不确定度放在一起，就能检验模拟的成像尺度。</p>
@@ -49,8 +54,9 @@
       </figure>
       <a class="project-note" href="../../notes/#lensing">学习手记 · 用双环星系检查透镜的成像尺度</a>
     </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../convection/"><small>同类下一件</small>非线性热对流斑图　→</a></nav>
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../convection/"><small>下一件</small>非线性热对流斑图</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

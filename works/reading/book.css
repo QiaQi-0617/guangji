@@ -17,3 +17,9 @@ canvas { display:block; width:100%; height:auto; box-shadow:0 12px 56px #01040b8
 [hidden] { display:none; }
 #status { text-align:center; color:var(--muted); }
 .pager { position:sticky; top:0; z-index:1; width:fit-content; margin:0 auto 12px; padding:3px 12px; border-radius:2rem; background:#080e1bd9; backdrop-filter:blur(10px); }
+.pager input { color:var(--text); background:transparent; border:1px solid var(--line); border-radius:4px; width:3.3rem; padding:.18rem; text-align:center; font:inherit; }
+.pager output { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+@media(prefers-reduced-motion:no-preference) {
+  figure canvas { animation:paper-in .35s ease-out both; }
+  @keyframes paper-in { from { opacity:.32; transform:translateY(8px); } }
+}

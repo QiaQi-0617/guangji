@@ -7,12 +7,13 @@
   <meta name="theme-color" content="#0c1421">
   <title>Si–LN 时空光子计算 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,25 +23,30 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/gold.webp" width="640" height="640" alt="">
-      <p class="project-meta">科研工程<span aria-hidden="true"> / </span>已有数值研究框架</p>
-      <h1>Si–LN 时空光子计算</h1>
-      <p class="project-summary">用最小模型和等效性审计，检验硅的空间连接与铌酸锂的时域控制能带来什么。</p><a class="enter-work" href="../../works/siln/pole-jacobian.zip" download>下载作品包<span aria-hidden="true">　↓</span></a>
-    </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
-        <li><a href="../../works/siln/pole-jacobian.zip" download><strong>极点模型与验证脚本</strong><small>ZIP · 6 KB</small></a></li>
-      </ul></div>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/gold.webp" width="640" height="640" alt="">
+        <p class="project-meta">科研工程</p>
+        <h1>Si–LN 时空光子计算</h1>
+        <a class="enter-work" href="../../works/siln/pole-jacobian.zip" download>下载作品包</a>
+      </div>
       <a class="work-preview" href="../../works/siln/pole-jacobian.zip" aria-label="打开作品，六维标称传输矩阵的极点样例"><img src="../../assets/previews/siln.webp" alt="六维标称传输矩阵的极点样例" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>总览、研究状态 JSON 与判伪标准</li><li>候选架构矩阵和等效性审计</li><li>S1 极点 Jacobian 脚本、测试与结果</li></ul>
-      <p>更换候选架构时，沿用已有的对照模型、数值测试和判据，检查新架构的结果。</p>
-    </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../diamond-gan/"><small>同类下一件</small>金刚石–GaN 异质集成　→</a></nav>
+    </header>
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
+        <li><a href="../../works/siln/pole-jacobian.zip" download><strong>极点模型与验证脚本</strong><small>ZIP · 6 KB</small></a></li>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">用最小模型和等效性审计，检验硅的空间连接与铌酸锂的时域控制能带来什么。</p>
+        <ul class="framework"><li>总览、研究状态 JSON 与判伪标准</li><li>候选架构矩阵和等效性审计</li><li>S1 极点 Jacobian 脚本、测试与结果</li></ul>
+        <p class="reuse">更换候选架构时，沿用已有的对照模型、数值测试和判据，检查新架构的结果。</p>
+
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../diamond-gan/"><small>下一件</small>金刚石–GaN 异质集成</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

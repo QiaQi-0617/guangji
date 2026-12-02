@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="专业核心 12 册、107 页手写选页，另有数学、物理与计算机课堂手记。">
+  <meta name="description" content="专业核心课堂笔记、复习稿与手写推导。">
   <meta name="theme-color" content="#0c1421">
   <title>课堂笔记 · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -22,26 +23,31 @@
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/double.webp" width="640" height="640" alt="">
-      <p class="project-meta">模板与教学<span aria-hidden="true"> / </span>课堂手记与复习选页</p>
-      <h1>课堂笔记</h1>
-      <p class="project-summary">专业核心 12 册、107 页手写选页，另有数学、物理与计算机课堂手记。</p><a class="enter-work" href="../../works/class-notes/core/index.html">翻阅专业核心<span aria-hidden="true">　↗</span></a>
-    </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
-        <li><a href="../../works/class-notes/core/index.html"><strong>专业核心 · 12 册课堂手记</strong><small>HTML · 3 KB</small></a></li>
-        <li><a href="../../works/class-notes/index.html"><strong>翻阅课堂笔记</strong><small>HTML · 10 KB</small></a></li>
-      </ul></div>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/double.webp" width="640" height="640" alt="">
+        <p class="project-meta">模板与教学</p>
+        <h1>课堂笔记</h1>
+        <a class="enter-work" href="../../works/class-notes/core/index.html">翻阅专业核心</a>
+      </div>
       <a class="work-preview" href="../../works/class-notes/core/index.html" aria-label="打开作品，广义相对论手写选页"><img src="../../works/class-notes/core/relativity.webp" alt="广义相对论手写选页" loading="lazy"></a>
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework"><li>微积分与复变函数</li><li>力学约束与变分法</li><li>图灵机与可计算性</li></ul>
-      <p>原页按科目索引，可对照手绘图重读推导。</p>
-    </section>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../pku-report/"><small>同类下一件</small>北大物理实验报告模板　→</a></nav>
+    </header>
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
+        <li><a href="../../works/class-notes/core/index.html"><strong>专业核心课堂笔记</strong><small>HTML · 4 KB</small></a></li>
+        <li><a href="../../works/class-notes/index.html"><strong>翻阅课堂笔记</strong><small>HTML · 10 KB</small></a></li>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">专业核心课堂笔记、复习稿与手写推导。</p>
+        <ul class="framework"><li>微积分与复变函数</li><li>力学约束与变分法</li><li>图灵机与可计算性</li></ul>
+        <p class="reuse">原页按科目索引，可对照手绘图重读推导。</p>
+
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../pku-report/"><small>下一件</small>北大物理实验报告模板</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>

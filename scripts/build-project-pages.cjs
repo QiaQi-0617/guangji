@@ -100,6 +100,10 @@ function renderPage(project) {
   const action = project.id === "lens" ? "进入模拟器" : project.id === "class-notes" ? "翻阅专业核心" :
     extension === ".zip" ? "下载作品包" : extension === ".pdf" ? "阅读原文" : "打开作品";
   const title = escapeHtml(project.title);
+  const displayTitle = project.id === "lens" ? "<span>宇宙引力透镜</span> <span>观测站</span>" : title;
+  const visual = project.id === "lens"
+    ? `<a class="work-preview lens-art" href="../../${primary}" aria-label="爱因斯坦环示意，进入引力透镜模拟器"><img src="../../assets/einstein-ring.webp" alt="" width="1672" height="941"></a>`
+    : preview(project, catalogue[project.id], "../../");
   const summary = escapeHtml(project.summary);
   const materials = project.materials.map(item => `<li>${escapeHtml(item)}</li>`).join("");
   return `<!doctype html>
@@ -111,12 +115,13 @@ function renderPage(project) {
   <meta name="theme-color" content="#0c1421">
   <title>${title} · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
-  <link rel="stylesheet" href="../project.css?v=sky">
+  <link rel="stylesheet" href="../project.css?v=orbit">
+  <script src="../../assets/sky-dust.js?v=orbit" defer></script>
 </head>
 <body>
-  <div class="deep-sky" aria-hidden="true"></div>
+  <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
   <a class="skip" href="#project">跳到项目正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
@@ -126,26 +131,31 @@ function renderPage(project) {
   </header>
   <main id="project" class="project-sheet">
     <header class="project-heading">
-      <img class="project-light" src="../../assets/starlight/${texture}.webp" width="640" height="640" alt="">
-      <p class="project-meta">${escapeHtml(project.category)}<span aria-hidden="true"> / </span>${escapeHtml(project.status)}</p>
-      <h1>${title}</h1>
-      <p class="project-summary">${summary}</p><a class="enter-work" href="../../${readingLink(primary)}"${extension === ".zip" ? " download" : ""}>${action}<span aria-hidden="true">　${extension === ".zip" ? "↓" : "↗"}</span></a>
+      <div class="project-intro">
+        <img class="project-light" src="../../assets/starlight/${texture}.webp" width="640" height="640" alt="">
+        <p class="project-meta">${escapeHtml(project.category)}</p>
+        <h1>${displayTitle}</h1>
+        <a class="enter-work" href="../../${readingLink(primary)}"${extension === ".zip" ? " download" : ""}>${action}</a>
+      </div>
+      ${visual}
     </header>
-    <section class="project-files" aria-labelledby="files-title">
-      <div><h2 id="files-title">作品文件</h2>
-      <ul class="asset-list">
+    <div class="project-details">
+      <details>
+        <summary>作品文件</summary>
+        <ul class="asset-list">
 ${renderAssets(project)}
-      </ul></div>
-      ${preview(project, catalogue[project.id], "../../")}
-    </section>
-    <section class="project-section">
-      <h2>项目框架</h2>
-      <ul class="framework">${materials}</ul>
-      <p>${escapeHtml(project.reuse)}</p>
-    </section>${renderCase(cases[project.id])}
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../${next.id}/"><small>同类下一件</small>${escapeHtml(next.title)}　→</a></nav>
+        </ul>
+      </details>
+      <details>
+        <summary>项目框架</summary>
+        <p class="project-summary">${summary}</p>
+        <ul class="framework">${materials}</ul>
+        <p class="reuse">${escapeHtml(project.reuse)}</p>
+${renderCase(cases[project.id])}
+      </details>
+    </div>
+    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../${next.id}/"><small>下一件</small>${escapeHtml(next.title)}</a></nav>
   </main>
-  <footer class="site-footer"><div class="wrap footer-inner"><span>光迹 · 曾洽</span><a href="../../#archive">返回项目星图</a></div></footer>
 </body>
 </html>
 `;

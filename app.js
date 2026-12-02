@@ -31,12 +31,12 @@ function canAnimate() { return root.classList.contains("motion-enabled") && type
 function revealSky() {
   if (!canAnimate() || viewer.open) return;
   opening.forEach(animation => animation.cancel());
-  const camera = {duration:6500, easing:"cubic-bezier(.16,.57,.24,1)"};
+  const camera = {duration:3000, easing:"cubic-bezier(.16,.57,.24,1)"};
   opening = [$(".galaxy").animate([
     {opacity:.67, scale:"1.37"}, {opacity:1, scale:"1"}
   ], camera), dust.animate([
     {opacity:.22, scale:"1.95"}, {opacity:.95, scale:"1"}
-  ], {...camera,duration:5300})];
+  ], {...camera,duration:2900})];
   if (root.classList.contains("list")) return;
   for (const chart of document.querySelectorAll(".chart")) {
     opening.push(chart.animate([{scale:"1.17"}, {scale:"1"}], camera));
@@ -125,33 +125,6 @@ panel.addEventListener("submit", event => { event.preventDefault(); setPanel(fal
 panel.addEventListener("keydown", event => { if (event.key === "Escape") setPanel(false); });
 field.addEventListener("input", filter);
 window.addEventListener("pageshow", filter);
-
-const map = $(".atlas-map");
-const galaxy = $(".galaxy");
-function alignWithPhotograph() {
-  if (innerWidth <= 760 || root.classList.contains("list")) return;
-  const frame = map.getBoundingClientRect();
-  const skyFrame = $(".sky").getBoundingClientRect();
-  const scale = Math.max(galaxy.offsetWidth / 1672, galaxy.offsetHeight / 941);
-  const width = 1672 * scale, height = 941 * scale;
-  const left = skyFrame.left + galaxy.offsetLeft + (galaxy.offsetWidth - width) * .5 - frame.left;
-  const top = skyFrame.top + galaxy.offsetTop + (galaxy.offsetHeight - height) * .4 - frame.top;
-  for (const star of stars.filter(item => item.dataset.photo)) {
-    const [u,v] = star.dataset.photo.split(",").map(Number);
-    const x = left + width * u / 100, y = top + height * v / 100;
-    const inside = x > 32 && x < frame.width - 32 && y > 20 && y < frame.height - 25;
-    if (inside) {
-      star.style.setProperty("--aligned-x", x + "px");
-      star.style.setProperty("--aligned-y", y + "px");
-    } else {
-      star.style.removeProperty("--aligned-x");
-      star.style.removeProperty("--aligned-y");
-    }
-  }
-}
-const resize = new ResizeObserver(() => { if (!viewer.open) alignWithPhotograph(); });
-resize.observe(map);
-alignWithPhotograph();
 
 function peers(star) {
   return [...star.closest(".constellation").querySelectorAll(".star")].filter(anchor => !anchor.hidden);
