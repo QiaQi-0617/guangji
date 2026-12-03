@@ -6,19 +6,20 @@
   <meta name="theme-color" content="#070c16">
   <meta name="description" content="光迹 · 曾洽的项目星图。探索物理实验、科研、应用与学习作品。">
   <title>光迹 · 项目星图</title>
-  <link rel="preload" as="image" href="./assets/galaxy.webp">
-  <link rel="stylesheet" href="./atlas.css?v=orbit">
-  <script src="./assets/sky-dust.js?v=orbit" defer></script>
-  <script src="./app.js?v=orbit" defer></script>
+  <link rel="preload" as="image" href="./assets/m74.webp" media="(min-width: 761px)">
+  <link rel="preload" as="image" href="./assets/m74-mobile.webp" media="(max-width: 760px)">
+  <link rel="stylesheet" href="./atlas.css?v=archive">
+  <script src="./assets/sky-dust.js?v=archive" defer></script>
+  <script src="./app.js?v=archive" defer></script>
   <link rel="stylesheet" href="./assets/specimens.css?v=sky">
 </head>
 <body>
-  <a class="skip" href="#archive">跳到项目星图</a>
-  <div class="sky" aria-hidden="true"><div class="galaxy"></div><div class="twinkles"></div><canvas class="sky-particles" aria-hidden="true"></canvas></div>
+  <a class="skip" href="#archive">跳到作品档案</a>
   <div class="atlas-shell">
     <header class="mast">
-      <p class="mast-title">曾洽</p>
+      <a class="mast-title" href="./" aria-label="光迹首页">光迹</a>
       <nav aria-label="主导航">
+        <div class="view-switch js-only" aria-label="视图切换"><button type="button" id="map-mode" aria-pressed="true">星图</button><button type="button" id="list-mode" aria-pressed="false">目录</button></div>
         <a class="notes-link" href="./works/class-notes/core/">课堂笔记</a>
         <button class="icon-button js-only" id="search-toggle" aria-label="搜索与筛选项目" aria-expanded="false" aria-controls="search-panel"><span class="magnify"></span></button>
       </nav>
@@ -27,16 +28,22 @@
         <button type="button" id="clear-search" aria-label="清除并关闭搜索">×</button>
       </form>
     </header>
-    <nav class="map-legend js-only" aria-label="按项目分类筛选"><!-- legend:start --><button type="button" class="legend-key" data-filter="" aria-pressed="true">全部</button><button type="button" class="legend-key c0" data-filter="物理与仿真" aria-pressed="false"><i aria-hidden="true"></i>物理与仿真</button><button type="button" class="legend-key c1" data-filter="科研工程" aria-pressed="false"><i aria-hidden="true"></i>科研工程</button><button type="button" class="legend-key c2" data-filter="应用与工具" aria-pressed="false"><i aria-hidden="true"></i>应用与工具</button><button type="button" class="legend-key c3" data-filter="模板与教学" aria-pressed="false"><i aria-hidden="true"></i>模板与教学</button><!-- legend:end --></nav>
-    <main class="atlas-map" id="archive" aria-label="项目星图">
-      <header class="atlas-title"><h1>光迹</h1><p>项目星图</p></header>
+    <main class="workspace" id="archive" aria-label="作品档案">
+      <aside class="categories">
+        <h1>作品档案</h1>
+        <nav class="map-legend js-only" aria-label="按项目分类筛选"><!-- legend:start --><button type="button" class="legend-key" data-filter="" aria-pressed="true">全部</button><button type="button" class="legend-key c0" data-filter="物理与仿真" aria-pressed="false"><i aria-hidden="true"></i>物理与仿真</button><button type="button" class="legend-key c1" data-filter="科研工程" aria-pressed="false"><i aria-hidden="true"></i>科研工程</button><button type="button" class="legend-key c2" data-filter="应用与工具" aria-pressed="false"><i aria-hidden="true"></i>应用与工具</button><button type="button" class="legend-key c3" data-filter="模板与教学" aria-pressed="false"><i aria-hidden="true"></i>模板与教学</button><!-- legend:end --></nav>
+      </aside>
+      <section class="atlas-map" id="star-map" aria-label="项目星图">
+        <div class="sky" aria-hidden="true"><div class="galaxy"></div><div class="twinkles"></div><canvas class="sky-particles" aria-hidden="true"></canvas></div>
+        <header class="map-header"><h2 id="map-title">星图</h2><span id="results" role="status">22 件作品</span></header>
+        <div class="star-field">
       <!-- catalogue:start -->
 <section class="constellation c0" data-category="物理与仿真" aria-labelledby="cat-0"><h2 id="cat-0"><span class="category-dot" aria-hidden="true"></span>物理与仿真</h2><div class="chart"><a class="star near landmark" style="--x:49%;--y:32%;--mobile-x:20%;--mobile-y:15%;--diameter:158px" data-id="lens" data-words="宇宙引力透镜观测站 引力透镜 把光路、成像测量与真实案例验证串成一套桌面物理实验。 物理与仿真 Swift PyQt6 NFW J0946 macOS 科研版及原生源码 Windows PyQt6 工程与发行包 模型验证、设计报告与项目交接文档" href="projects/lens/" aria-label="宇宙引力透镜观测站"><img class="star-image" src="assets/starlight/pearl.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">引力透镜</span></a>
 <a class="star mid" style="--x:22%;--y:17%;--mobile-x:56%;--mobile-y:10%;--diameter:63px" data-id="convection" data-words="非线性热对流斑图 热对流 将斑图图像处理、空间尺度提取和报告排版放进同一份实验工程。 物理与仿真 Python 图像分析 LaTeX 图像与数值分析脚本 斑图、空间尺度与残差图件 报告正文和编译复现说明" href="projects/convection/" aria-label="非线性热对流斑图"><img class="star-image" src="assets/starlight/amber.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">热对流</span></a>
 <a class="star mid" style="--x:76%;--y:67%;--mobile-x:71%;--mobile-y:75%;--diameter:61px" data-id="electro-optic" data-words="晶体电光效应实验 电光效应 把半波电压、云母片厚度测量与作图整理成同一套分析工程。 物理与仿真 电光效应 参数测量 Python 最终数据表和分析脚本 装置及结果图件生成脚本 LaTeX 实验报告" href="projects/electro-optic/" aria-label="晶体电光效应实验"><img class="star-image" src="assets/starlight/blue.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">电光效应</span></a>
 <a class="star mid" style="--x:43%;--y:76%;--mobile-x:36%;--mobile-y:80%;--diameter:57px" data-id="beta" data-words="β 粒子相对论模拟 β 粒子 把相对论模拟实验的数据处理、表格与正式报告放到同一份工程。 物理与仿真 相对论 β 粒子 Python 数据分析脚本 实验结果表与可编辑的报告" href="projects/beta/" aria-label="β 粒子相对论模拟"><img class="star-image" src="assets/starlight/double.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">β 粒子</span></a>
 <a class="star mid" style="--x:93%;--y:49%;--mobile-x:84%;--mobile-y:37%;--diameter:60px" data-id="tem" data-words="TEM OneView 标定 电镜标定 将透射电子显微镜的尺度标定、出图和报告整理成可复查流程。 物理与仿真 TEM 尺度标定 Python 标定分析与绘图脚本 标定报告与渲染核查工具" href="projects/tem/" aria-label="TEM OneView 标定"><img class="star-image" src="assets/starlight/pearl.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">电镜标定</span></a>
-<a class="star mid" style="--x:14%;--y:64%;--mobile-x:13%;--mobile-y:38%;--diameter:69px" data-id="optical-pumping" data-words="光泵浦磁共振实验 光泵浦 保留光泵浦磁共振的数据分析、能级绘图、误差修订与 LaTeX 报告。 物理与仿真 磁共振 误差分析 Python 可编辑的光泵浦磁共振实验报告 数据分析、能级图脚本与复现说明" href="projects/optical-pumping/" aria-label="光泵浦磁共振实验"><img class="star-image" src="assets/starlight/violet.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">光泵浦</span></a></div><template id="detail-lens"><a class="work-preview" href="works/lens/index.html" aria-label="打开作品，引力透镜观测站的验证界面"><img src="assets/lens-verification.webp" alt="引力透镜观测站的验证界面" loading="lazy"></a><div class="detail-links"><a href="projects/lens/">进入项目</a></div></template>
+<a class="star mid" style="--x:14%;--y:64%;--mobile-x:13%;--mobile-y:38%;--diameter:69px" data-id="optical-pumping" data-words="光泵浦磁共振实验 光泵浦 保留光泵浦磁共振的数据分析、能级绘图、误差修订与 LaTeX 报告。 物理与仿真 磁共振 误差分析 Python 可编辑的光泵浦磁共振实验报告 数据分析、能级图脚本与复现说明" href="projects/optical-pumping/" aria-label="光泵浦磁共振实验"><img class="star-image" src="assets/starlight/violet.webp" alt="" width="640" height="640" draggable="false"><span class="star-name">光泵浦</span></a></div><template id="detail-lens"><a class="work-preview lens-art" href="works/lens/index.html" aria-label="爱因斯坦环示意，进入引力透镜模拟器"><img src="assets/einstein-ring.webp" alt="" width="1672" height="941"></a><div class="detail-links"><a href="projects/lens/">进入项目</a></div></template>
 <template id="detail-convection"><a class="work-preview" href="works/convection/results.read.html" aria-label="打开作品，实验照片与径向剖面"><img src="notes/convection.webp" alt="实验照片与径向剖面" loading="lazy"></a><div class="detail-links"><a href="projects/convection/">进入项目</a></div></template>
 <template id="detail-electro-optic"><a class="work-preview" href="works/electro-optic/results.read.html" aria-label="打开作品，电光效应实验报告原页"><img src="assets/previews/electro-optic.webp" alt="电光效应实验报告原页" loading="lazy"></a><div class="detail-links"><a href="projects/electro-optic/">进入项目</a></div></template>
 <template id="detail-beta"><a class="work-preview" href="works/beta/results.read.html" aria-label="打开作品，模拟能谱报告原页"><img src="assets/previews/beta.webp" alt="模拟能谱报告原页" loading="lazy"></a><div class="detail-links"><a href="projects/beta/">进入项目</a></div></template>
@@ -72,24 +79,34 @@
 <template id="detail-literature-search"><a class="work-preview specimen paper" href="works/literature-search/narration.html"><small>教学视频 · 旁白</small><strong>从问题开始检索</strong><span class="sample-lines"><span>00:23　先说清楚你要查什么</span><span>00:56　去哪里搜</span><span>01:34　关键词怎么组合</span></span></a><div class="detail-links"><a href="projects/literature-search/">进入项目</a></div></template>
 <template id="detail-class-notes"><a class="work-preview" href="works/class-notes/core/index.html" aria-label="打开作品，广义相对论手写选页"><img src="works/class-notes/core/relativity.webp" alt="广义相对论手写选页" loading="lazy"></a><div class="detail-links"><a href="projects/class-notes/">进入项目</a></div></template></section>
 <!-- catalogue:end -->
-      <p id="empty" hidden>没有找到这个项目。<button type="button" id="reset">显示全部</button></p>
+          <div class="focus-stage" aria-hidden="true"><div id="focused-orb"></div></div>
+          <p id="empty" hidden>没有找到作品。<button type="button" id="reset">显示全部</button></p>
+        </div>
+      </section>
+      <aside class="inspector" aria-label="作品详情">
+        <section id="featured" aria-labelledby="featured-title">
+          <h2 id="featured-title">精选作品</h2>
+          <ul class="featured-list">
+            <li><a href="projects/lens/" data-open="lens"><img src="assets/starlight/pearl.webp" alt=""><span>引力透镜<small>在线模拟</small></span></a></li>
+            <li><a href="projects/siln/" data-open="siln"><img src="assets/starlight/gold.webp" alt=""><span>Si–LN 光子计算<small>科研工程</small></span></a></li>
+            <li><a href="projects/class-notes/" data-open="class-notes"><img src="assets/starlight/double.webp" alt=""><span>课堂笔记<small>13 门课</small></span></a></li>
+          </ul>
+        </section>
+        <section id="viewer" aria-labelledby="viewer-title" hidden>
+          <div class="viewer-actions"><span class="category-name" id="viewer-category"></span><button type="button" class="close" aria-label="关闭作品详情">×</button></div>
+          <h2 id="viewer-title" tabindex="-1"></h2>
+          <div class="viewer-shell">
+            <div id="viewer-content"></div>
+            <nav class="viewer-nav" aria-label="切换项目"><button id="prev" aria-label="分类中的上一个项目">←</button><span id="position"></span><button id="next" aria-label="分类中的下一个项目">→</button></nav>
+          </div>
+        </section>
+      </aside>
     </main>
     <footer class="atlas-foot">
-      <div class="view-switch js-only" aria-label="视图切换"><button type="button" id="map-mode" aria-pressed="true">星图</button><button type="button" id="list-mode" aria-pressed="false">目录</button></div>
-
-      <span id="results" role="status">22 件作品</span>
+      <a class="photo-credit" href="https://esawebb.org/images/potm2208b/">
+        M74 · ESA/Webb, NASA &amp; CSA, J. Lee and the PHANGS-JWST Team; ESA/Hubble &amp; NASA, R. Chandar. Acknowledgement: J. Schmidt
+      </a>
     </footer>
   </div>
-  <dialog id="viewer" aria-labelledby="viewer-title">
-    <div class="observatory">
-      <button class="close" aria-label="关闭项目" autofocus><span aria-hidden="true">←</span> 返回星图</button>
-      <div class="focus-stage" aria-hidden="true"><div id="focused-orb"></div></div>
-      <header class="focus-heading"><span class="category-name" id="viewer-category"></span><h2 id="viewer-title"></h2></header>
-      <div class="viewer-shell">
-        <div id="viewer-content"></div>
-        <nav class="viewer-nav" aria-label="切换项目"><button id="prev" aria-label="分类中的上一个项目">←</button><span id="position"></span><button id="next" aria-label="分类中的下一个项目">→</button></nav>
-      </div>
-    </div>
-  </dialog>
 </body>
 </html>

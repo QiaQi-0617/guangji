@@ -1,6 +1,5 @@
 const readingLink = require("./reading-link.cjs");
 const images = {
-  lens: ["assets/lens-verification.webp","引力透镜观测站的验证界面"],
   convection: ["notes/convection.webp","实验照片与径向剖面"],
   "class-notes": ["works/class-notes/core/relativity.webp","广义相对论手写选页"],
   "diamond-gan": ["works/diamond-gan/model.webp","剪滞模型的扫描结果"]
@@ -25,6 +24,9 @@ const specimens = {
   "literature-search":["paper","教学视频 · 旁白","从问题开始检索",["00:23　先说清楚你要查什么","00:56　去哪里搜","01:34　关键词怎么组合"]]
 };
 module.exports = function preview(project, files, prefix = "") {
+  if (project.id === "lens") {
+    return `<a class="work-preview lens-art" href="${prefix}${files[0].file}" aria-label="爱因斯坦环示意，进入引力透镜模拟器"><img src="${prefix}assets/einstein-ring.webp" alt="" width="1672" height="941"></a>`;
+  }
   const image = images[project.id];
   const destination = project.id === "diamond-gan" ? image[0] : files[0].file;
   if (image) {

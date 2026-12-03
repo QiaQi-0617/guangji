@@ -101,9 +101,7 @@ function renderPage(project) {
     extension === ".zip" ? "下载作品包" : extension === ".pdf" ? "阅读原文" : "打开作品";
   const title = escapeHtml(project.title);
   const displayTitle = project.id === "lens" ? "<span>宇宙引力透镜</span> <span>观测站</span>" : title;
-  const visual = project.id === "lens"
-    ? `<a class="work-preview lens-art" href="../../${primary}" aria-label="爱因斯坦环示意，进入引力透镜模拟器"><img src="../../assets/einstein-ring.webp" alt="" width="1672" height="941"></a>`
-    : preview(project, catalogue[project.id], "../../");
+  const visual = preview(project, catalogue[project.id], "../../");
   const summary = escapeHtml(project.summary);
   const materials = project.materials.map(item => `<li>${escapeHtml(item)}</li>`).join("");
   return `<!doctype html>
