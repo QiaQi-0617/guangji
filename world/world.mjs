@@ -1,15 +1,13 @@
 import * as THREE from "./vendor/three.module.js";
 import {worldMaterials} from "./materials.mjs?v=timber";
-import {buildOutside} from "./outside.mjs?v=keepsakes";
-import {buildCabin} from "./cabin.mjs?v=keepsakes";
-import {collection} from "./collection.mjs?v=keepsakes";
-import {furnish} from "./objects.mjs?v=keepsakes";
-import {terrain,findWalk,isInside,jumper} from "./walk.mjs?v=keepsakes";
-import {destinations,places} from "./places.mjs?v=keepsakes";
+import {buildOutside} from "./outside.mjs?v=cedar";
+import {buildCabin} from "./cabin.mjs?v=cedar";
+import {terrain,findWalk,isInside,jumper} from "./walk.mjs?v=cedar";
+import {destinations,places} from "./places.mjs?v=cedar";
 
-import {loftLanding,loftLevel,stairBase} from "./loft.mjs?v=keepsakes";
+import {loftLanding,loftLevel,stairBase} from "./loft.mjs?v=cedar";
 
-import {worldClock} from "./climate.mjs?v=keepsakes";
+import {worldClock} from "./climate.mjs?v=cedar";
 
 const page = document.getElementById("world");
 const status = document.getElementById("loading");
@@ -32,18 +30,69 @@ const covered = [];
 const positionKey = "guangji-lakeside-position";
 const lowMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-if (/^#(?:archive|reading|project-[\w-]+)$/.test(location.hash)) {
-  location.replace("reading.html" + location.hash);
-} else {
-  start().catch(showFailure);
+const entrance=document.getElementById("entry");
+const codeInput=document.getElementById("room-pin");
+const doorStatus=document.getElementById("door-status");
+const submit=document.getElementById("entry-submit");
+const lockButton=document.getElementById("lock-room");
+let unlocked=false;
+let arrival="home";
+let freeze=()=>{};
+
+function requestEntry(goal="home"){
+  if(entrance.open)return;
+  freeze();
+  arrival=goal;
+  codeInput.value="";
+  doorStatus.textContent="请输入四位密码";
+  entrance.showModal();
+  codeInput.focus();
 }
+document.getElementById("entry-cancel").addEventListener("click",()=>entrance.close());
+entrance.addEventListener("close",()=>{codeInput.value="";page.focus({preventScroll:true});});
+document.getElementById("entry-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(submit.disabled)return;
+  submit.disabled=true;
+  doorStatus.textContent="正在开门…";
+  const code=codeInput.value;codeInput.value="";
+  try{
+    const result=await window.cabinAccess.open(code);
+    if(result.until){
+      if(!entrance.open){await window.cabinAccess.close();return;}
+      try{sessionStorage.setItem("guangji-arrival",arrival);}catch{}
+      location.replace(new URL("./",location.href));
+      return;
+    }
+    doorStatus.textContent=result.error==="wrong"?"密码不对，请再试一次":"请使用支持网站数据的浏览器";
+  }catch{doorStatus.textContent="暂时无法开门，请重试";}
+  submit.disabled=false;
+  codeInput.focus();
+});
+lockButton.addEventListener("click",()=>{
+  if(unlocked)window.cabinAccess.close();
+  else requestEntry("home");
+});
+
+async function begin(){
+  unlocked=await window.cabinAccess.ready;
+  lockButton.textContent=unlocked?"锁门":"开门";
+  for(const link of document.querySelectorAll("[data-indoor]"))link.hidden=!unlocked;
+  if(unlocked&&/^#(?:archive|reading|project-[\w-]+)$/.test(location.hash)){
+    location.replace("reading.html"+location.hash);return;
+  }
+  if(!unlocked&&(new URLSearchParams(location.search).has("door")||location.hash))requestEntry();
+  await start();
+}
+begin().catch(showFailure);
 
 function showFailure(error) {
   console.info("Three-dimensional view unavailable",error);
   status.replaceChildren("暂时无法载入湖岸。 ");
-  const link=document.createElement("a");
-  link.href="reading.html";
-  link.textContent="翻开文集";
+  const link=document.createElement(unlocked?"a":"button");
+  if(unlocked)link.href="reading.html";
+  else link.addEventListener("click",()=>requestEntry());
+  link.textContent=unlocked?"翻开文集":"开门";
   status.append(link);
   status.hidden=false;
   worldControls.hidden=true;
@@ -94,12 +143,20 @@ async function start() {
   moon.shadow.autoUpdate=false;
   moon.shadow.needsUpdate=true;
   scene.add(moon);
-  const [materials,courses,works]=await Promise.all([worldMaterials(),coursesForShelf(),collection()]);
+  const privateWorld=async()=>{
+    const [{collection},{furnish},{buildDesk},courses]=await Promise.all([
+      import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf()
+    ]);
+    return {courses,works:await collection(),furnish,buildDesk};
+  };
+  const [materials,{courses,works,furnish,buildDesk}]=await Promise.all([
+    worldMaterials(),unlocked?privateWorld():{courses:[]}
+  ]);
   const block=(minX,maxX,minZ,maxZ)=>covered.push([minX,maxX,minZ,maxZ]);
   const outside=buildOutside(scene,materials,block);
-  const cabin=buildCabin(scene,materials,block,courses,works);
-  const things=furnish(scene,materials,block,works);
-  outside.clickable[0].userData={...works.lens,outside:true};
+  const cabin=buildCabin(scene,materials,block,courses,works,buildDesk);
+  const things=unlocked?furnish(scene,materials,block,works):{clickable:[],tick(){}};
+  if(unlocked)outside.clickable[0].userData={...works.lens,outside:true};
   const ground=terrain(outside,covered);
   const jump=jumper();
   const objects=[...cabin.clickable,...outside.clickable,...things.clickable];
@@ -144,7 +201,7 @@ async function start() {
 
   try{
     const saved=JSON.parse(sessionStorage.getItem(positionKey));
-    if(saved && [saved.x,saved.z,saved.yaw,saved.pitch].every(Number.isFinite)){
+    if(unlocked&&saved&&[saved.x,saved.z,saved.yaw,saved.pitch].every(Number.isFinite)){
       ({x,z,yaw,pitch,doorOpen}=saved);
       upstairs=saved.upstairs===true;
       height=eye();
@@ -175,9 +232,15 @@ async function start() {
     page.classList.remove("dragging");
     drag=null;
   }
-  const free=(px,pz)=>ground.canMove(x,z,upstairs,px,pz,doorOpen);
+  freeze=()=>{clearRoute();clearCameraLook();movement.clear();sprintHeld=false;hoverTarget=null;};
+  function askAtDoor(goal){
+    savePosition();
+    requestEntry(goal);
+  }
+  const free=(px,pz)=>(unlocked||!isInside(px,pz))&&ground.canMove(x,z,upstairs,px,pz,unlocked&&doorOpen);
   function visit(destination){
-    if(pickup||noteDialog.open)return;
+    if(pickup||noteDialog.open||entrance.open)return;
+    if(!unlocked&&isInside(...destination.position)){askAtDoor("inside");return;}
     clearRoute();
     hoverTarget=null;
     movement.clear();
@@ -204,7 +267,7 @@ async function start() {
     button.addEventListener("click",()=>visit(destination));
     stops.append(button);
   }
-  paths.hidden=false;
+  paths.hidden=!unlocked;
   document.addEventListener("pointerdown",event=>{
     if(!paths.contains(event.target))paths.open=false;
     if(!weatherTitle.parentElement.contains(event.target))weatherTitle.parentElement.open=false;
@@ -229,6 +292,7 @@ async function start() {
     upstairs=loftLevel(x,z,upstairs);
   }
   function guideToRoom() {
+    if(!unlocked){askAtDoor("inside");return;}
     doorOpen=true;
     route=[[0,6.80],[0,4.2],places.hearth.position];
     onArrival=()=>face(...places.hearth.lookAt);
@@ -321,7 +385,8 @@ async function start() {
     return hits.find(hit=>hit.distance<4.45)?.object??null;
   }
   function use(object) {
-    if(!object || noteDialog.open || pickup)return;
+    if(!object||noteDialog.open||pickup||entrance.open)return;
+    if(!unlocked){askAtDoor(object.userData.kind==="door"?"door":"scope");return;}
     if(object.userData.kind==="door"){
       if(doorOpen && Math.abs(z-5.6)<1.15)return;
       doorOpen=!doorOpen;
@@ -391,7 +456,7 @@ async function start() {
     if(item.note)params.set("note",item.note);
     if(item.pdf)params.set("work",item.pdf);
     frame.title=item.title;
-    frame.src=item.inline?item.href:"world/read.html?v=keepsakes&"+params;
+    frame.src=item.inline?item.href:"world/read.html?v=cedar&"+params;
     bookBack.textContent="返回";
     frame.addEventListener("load",()=>{
       const doc=frame.contentDocument;
@@ -458,7 +523,7 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
-    if(noteDialog.open||pickup||event.metaKey||event.altKey||event.ctrlKey)return;
+    if(entrance.open||noteDialog.open||pickup||event.metaKey||event.altKey||event.ctrlKey)return;
     if(event.code==="ShiftLeft"||event.code==="ShiftRight"){sprintHeld=true;return;}
     if(event.code==="Space"&&!event.target.closest("button,a,summary,input")){
       event.preventDefault();if(!event.repeat)leap();return;
@@ -524,7 +589,7 @@ async function start() {
   canvas.addEventListener("webglcontextrestored",()=>{status.hidden=true;worldControls.hidden=false;});
 
   function drive(dt){
-    if(noteDialog.open||pickup)return;
+    if(entrance.open||noteDialog.open||pickup)return;
     const walkSpeed=sprintHeld||sprintTouch?6.45:3.45;
     if(turnToward){
       const step=lowMotion.matches?1:1-Math.exp(-dt*8.5);
@@ -623,7 +688,7 @@ async function start() {
     things.tick(lowMotion.matches?0:time,conditions.hour);
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
-    if(!noteDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
+    if(!entrance.open&&!noteDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
     for(const tome of tomes){
       const {tome:group,ink}=tome.userData;
       const selected=aim===tome;
@@ -641,4 +706,11 @@ async function start() {
   const reticle=document.getElementById("reticle");
   status.hidden=true;worldControls.hidden=false;reticle.hidden=false;
   renderer.setAnimationLoop(frame);
+  if(unlocked){
+    let goal;
+    try{goal=sessionStorage.getItem("guangji-arrival");sessionStorage.removeItem("guangji-arrival");}catch{}
+    if(goal==="inside")guideToRoom();
+    if(goal==="door")doorOpen=true;
+    if(goal==="scope")use(outside.clickable[0]);
+  }
 }

@@ -1,8 +1,0 @@
-:root { color-scheme:light; --paper:#eee4d4; --text:#382b22; --muted:#665747; --gold:#5d412a; --line:#ae967c; }
-body { background:var(--paper); color:var(--text); }
-main { width:min(94%,850px); }
-h1 { font-size:clamp(1.23rem,4vw,2.15rem); margin:14px 0 8px; letter-spacing:.08em; }
-.pager { background:#f4ecdfed; border:1px solid #92765a50; }
-figure { width:min(100%,660px); }
-figure canvas { box-shadow:0 3px 18px #37261622; }
-.pager button:focus-visible,.pager input:focus-visible { outline:2px solid #785032; outline-offset:2px; }

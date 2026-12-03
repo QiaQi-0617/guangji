@@ -1,0 +1,23 @@
+# Cleartext input belongs outside this publication tree.
+/works/
+/scripts/
+/notes/
+/projects/
+/reading.html
+/sky.html
+/*.css
+/app.js
+/home.js
+/projects.js
+/world/collection.mjs
+/world/desk.mjs
+/world/objects.mjs
+/world/read.*
+/assets/*
+!/assets/first-light.webp
+!/assets/type/
+!/assets/starlight/
+/assets/starlight/*
+!/assets/starlight/amber.webp
+/vault/*.new
+.DS_Store

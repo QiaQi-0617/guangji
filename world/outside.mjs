@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
-import {buildBankTrees} from "./trees.mjs?v=keepsakes";
+import {buildBankTrees} from "./trees.mjs?v=cedar";
 
 const skyVertex = `
   varying vec3 direction;
@@ -233,7 +233,7 @@ export function buildOutside(scene, material, solid) {
     leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
     leg.position.copy(foot).lerp(head,.5);
   }
-  tube.userData={kind:"book",label:"湖上的望远镜",meta:"看看光怎样在星系旁弯曲。",href:"projects/lens/",books:[],outside:true};
+  tube.userData={kind:"scope",label:"湖上的望远镜",action:"观测",outside:true};
 
   // Pebbles and frost soften the line between the path and the water.
   const dummy=new THREE.Object3D();

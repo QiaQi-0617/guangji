@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="光迹 · 湖边木屋，曾洽的手记与作品。">
+  <meta name="description" content="光迹 · 湖边木屋">
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=keepsakes">
-  <script type="module" src="world/world.mjs?v=keepsakes"></script>
+  <link rel="stylesheet" href="world/world.css?v=cedar">
+  <script src="world/session.js?v=cedar"></script>
+  <script type="module" src="world/world.mjs?v=cedar"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
@@ -17,10 +18,22 @@
       <a class="world-mark" href="./" aria-label="光迹首页">光迹</a>
       <nav aria-label="站点">
         <details id="paths" hidden><summary>寻路</summary><div id="destinations"></div></details>
-        <a href="reading.html">文集</a><a href="works/class-notes/core/">笔记</a><a href="sky.html">星图</a></nav>
+        <a data-indoor hidden href="reading.html">文集</a><a data-indoor hidden href="works/class-notes/core/">笔记</a><a data-indoor hidden href="sky.html">星图</a>
+        <button id="lock-room" type="button">开门</button>
+      </nav>
     </header>
     <div id="loading" role="status">正在走向湖边…</div>
-    <noscript><p class="loading-fallback"><a href="reading.html">翻开文集</a></p></noscript>
+    <noscript><p class="loading-fallback">请启用 JavaScript 以访问木屋。</p></noscript>
+    <dialog id="entry" aria-labelledby="entry-label">
+      <form id="entry-form">
+        <button id="entry-cancel" type="button" aria-label="回到湖边">×</button>
+        <div class="keyhole" aria-hidden="true"></div>
+        <h1 id="entry-label">湖边木屋</h1>
+        <input id="room-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" autocomplete="off" required aria-label="木屋密码" aria-describedby="door-status" placeholder="· · · ·">
+        <p id="door-status" role="status">请输入四位密码</p>
+        <button id="entry-submit" type="submit">开门</button>
+      </form>
+    </dialog>
     <div id="reticle" aria-hidden="true" hidden></div>
     <aside id="interaction" aria-labelledby="object-title" hidden>
       <button class="turn-item" type="button" id="previous-item" aria-label="看左边的物件" hidden>‹</button>

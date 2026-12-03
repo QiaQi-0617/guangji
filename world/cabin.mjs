@@ -1,5 +1,4 @@
-import {buildLoft} from "./loft.mjs?v=keepsakes";
-import {buildDesk} from "./desk.mjs?v=keepsakes";
+import {buildLoft} from "./loft.mjs?v=cedar";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
@@ -44,7 +43,7 @@ const fireFragment = `
   }
 `;
 
-export function buildCabin(scene, m, solid, courses,works) {
+export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   const room = new THREE.Group();
   scene.add(room);
   const random=randomSource(248);
@@ -272,7 +271,6 @@ export function buildCabin(scene, m, solid, courses,works) {
   block(m.trim,5.13,3.09,.14,3.39,1.85,-5.25);
   for (const x of [.82,5.95])block(m.shelf,.18,3.14,.82,x,1.80,-4.94);
   for(const y of [.42,1.13,1.97,2.84,3.39])block(m.shelf,5.26,.12,.85,3.39,y,-4.94);
-  const bookTones=["#694137","#324955","#725f3b","#4d4d58","#4f594a","#623e4e","#7a5142"];
   const levels=[2.03,1.19,.48];
   const visibleCourses=courses.length<=21?courses:[...courses.slice(0,20),{
     title:"更多课堂笔记",href:"works/class-notes/core/",meta:`${courses.length} 门课`,books:[]
@@ -290,13 +288,12 @@ export function buildCabin(scene, m, solid, courses,works) {
     room.add(group);
     clickable.push(spine);
   });
+  // The bottom shelf takes the next seven volumes as the catalogue grows.
   if(courses.length<=14){
-    // A few unmarked volumes fill the lower shelf.
-    for(let i=0;i<16;i++){
-      const height=.28+random()*.24;
-      const cover=new THREE.MeshStandardMaterial({color:bookTones[(i+4)%7],roughness:.85});
-      const book=block(cover,.15+random()*.13,height,.52,1.16+i*.28,.49+height/2,-4.76);
-      book.rotation.z=(random()-.5)*.075;
+    for(const side of [-1,1]){
+      const x=3.37+side*2.28;
+      block(m.trim,.075,.35,.44,x,.664,-4.72);
+      block(m.trim,.24,.049,.46,x-side*.091,.51,-4.72);
     }
   }
   solid(.68,6.16,-5.45,-4.28);
@@ -323,7 +320,7 @@ export function buildCabin(scene, m, solid, courses,works) {
   // Window bench and a small volume leading back to the complete anthology.
   block(m.shelf,1.03,.14,2.89,-5.47,.94,2.55);
   for(const x of [-5.85,-5.13]) for(const z of [1.40,3.71]) block(m.trim,.13,.68,.13,x,.53,z);
-  clickable.push(...buildDesk(room,m,box,solid,works));
+  if(buildDesk)clickable.push(...buildDesk(room,m,box,solid,works));
   solid(-5.99,-4.93,1.10,4.03);
 
   function tick(time) {

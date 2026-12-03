@@ -1,4 +1,4 @@
-import {loftFloor,loftLevel,loftWalk} from "./loft.mjs?v=keepsakes";
+import {loftFloor,loftLevel,loftWalk} from "./loft.mjs?v=cedar";
 
 export const isInside=(x,z)=>Math.abs(x)<6.36&&Math.abs(z)<5.52;
 

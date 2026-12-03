@@ -177,3 +177,28 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
   #use-object { white-space:nowrap; }
   .controls-hint { display:none; }
 }
+#lock-room { pointer-events:auto; padding:0; font:inherit; color:#f5d8aa; }
+#entry {
+  width:min(88vw,342px); padding:0; color:#f0e4d0; border:1px solid #b99a6578;
+  background:radial-gradient(ellipse at 50% -18%,#5b4733a1,transparent 59%),#161d25f7;
+  border-radius:8px; box-shadow:0 25px 90px #000a,inset 0 0 0 5px #11171d,inset 0 0 0 6px #b9986526;
+}
+#entry::backdrop { background:#060c18a6; backdrop-filter:blur(5px); }
+#entry[open]{ animation:folio-open .38s ease-out; }
+#entry-form { padding:42px 36px 33px; text-align:center; }
+#entry-cancel { position:absolute; top:8px; right:12px; color:#e4d6c3bf; font-size:1.25rem; }
+.keyhole { width:44px; height:44px; margin:auto; border:1px solid #e9c58c8c; border-radius:50%; position:relative; }
+.keyhole::before,.keyhole::after { content:""; position:absolute; left:50%; transform:translateX(-50%); background:#deb780; }
+.keyhole::before { width:9px; height:9px; top:12px; border-radius:50%; }
+.keyhole::after { width:8px; height:11px; top:18px; clip-path:polygon(32% 0,68% 0,100% 100%,0 100%); }
+#entry h1 { margin:15px 0 23px; font:460 1.48rem/1.35 var(--type); letter-spacing:.19em; text-indent:.19em; }
+#room-pin { display:block; margin:auto; width:100%; border:0; border-bottom:1px solid #e0b8778c;
+  padding:8px 0; background:transparent; font:1.48rem/1.5 system-ui; text-align:center;
+  color:#efcf99; letter-spacing:.62em; text-indent:.62em; border-radius:0; }
+#room-pin:focus-visible { outline:none; border-color:#ffdda3; }
+#room-pin::placeholder { color:#cba97698; }
+#door-status { margin:9px auto 17px; font-size:.78rem; color:#dbd0bcad; }
+#entry-submit { padding:8px 25px; background:#ebce9c; color:#302720; border-radius:3px; letter-spacing:.22em; text-indent:.22em; font:500 1rem/1.48 var(--type); }
+#entry-submit:disabled { opacity:.56; }
+@media(max-width:530px){.world-head nav {gap:10px;font-size:.74rem;}#paths summary::before{display:none;}}
+@media(prefers-reduced-motion:reduce){#entry[open]{animation:none;}}
