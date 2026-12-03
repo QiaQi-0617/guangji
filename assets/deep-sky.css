@@ -1,17 +1,20 @@
-/* One continuous photographic sky, including on long reading pages. */
+/* The light along the shore carries through the anthology and its reading rooms. */
 @media screen {
-  html { background: #060b15; color-scheme: dark; }
+  html { background: #0b1422; color-scheme: dark; }
   body {
     --paper: #080f1a; --text: #f2ede6; --muted: #c3cbd7;
     --line: #b6c8e733; --gold: #ecd3a8;
     --ink: var(--text); --quiet: var(--muted); --rule: var(--line); --accent: var(--gold);
     isolation: isolate; min-height: 100vh; background: transparent; color: var(--text);
   }
-  .deep-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #060b15; }
+  .deep-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #0b1422; }
   .deep-sky::before, .deep-sky::after { content: ""; position: absolute; inset: -5%; }
   .deep-sky::before {
-    background: linear-gradient(115deg,#070d1912 10%,#060c1633 64%,#060b1840), url("galaxy.webp") 40% 43% / cover no-repeat;
-    transform-origin: 33% 34%; animation: deep-drift 48s ease-in-out infinite alternate;
+    background-image:linear-gradient(160deg,#0b142229,#0b14226e 64%,#0b142234), url("first-light.webp");
+    background-position:center, 62% 54%;
+    background-size:cover;
+    background-repeat:no-repeat;
+    transform-origin: 62% 59%; animation: deep-drift 48s ease-in-out infinite alternate;
   }
   .deep-sky::after {
     background:
@@ -28,13 +31,19 @@
   .header-inner, .footer-inner { border-color: var(--line); }
   a:focus-visible, button:focus-visible { outline: 2px solid #eed5aa; outline-offset: 4px; }
   ::selection { color: #fff; background: #4d5573; }
-  @media (max-width:650px) { .deep-sky::before { background-position: 24% 40%; } }
+  @media (max-width:650px) {
+    .deep-sky::before {
+      background-image:linear-gradient(155deg,#0b142229,#0b14226e 64%,#0b142234), url("first-light-mobile.webp");
+      background-position:center, 70% 58%;
+    }
+  }
   @media (prefers-reduced-motion: reduce) { .deep-sky::before, .deep-sky::after { animation: none; } }
 }
 @media print { .deep-sky { display: none; } }
 @media (prefers-reduced-motion:no-preference) {
   @view-transition { navigation:auto; }
   .project-light { view-transition-name:project-star; }
+  .project-heading .lens-art img { view-transition-name:lens-image; }
   .volume h2, .reading-title { view-transition-name:var(--course-transition,none); }
   ::view-transition-group(*) { animation-duration:.48s; animation-timing-function:cubic-bezier(.22,.65,.25,1); }
 }

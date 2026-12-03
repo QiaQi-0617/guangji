@@ -8,7 +8,7 @@ const pageTotal = books => books.reduce((sum, book) => sum + book.pages, 0);
 const header = (title,assets,stylesheet) => `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#060b15"><title>${title} · 光迹</title>
-<link rel="stylesheet" href="${stylesheet}"><link rel="stylesheet" href="${assets}/deep-sky.css?v=orbit">
+<link rel="stylesheet" href="${stylesheet}"><link rel="stylesheet" href="${assets}/deep-sky.css?v=world">
 <script src="${assets}/sky-dust.js?v=orbit" defer></script></head>
 <body><div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>`;
 const courseLinks = courses.map(({id,title,texture,books},i) => {

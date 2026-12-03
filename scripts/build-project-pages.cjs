@@ -113,7 +113,7 @@ function renderPage(project) {
   <meta name="theme-color" content="#0c1421">
   <title>${title} · 光迹</title>
   <link rel="stylesheet" href="../../style.css?v=gallery7">
-  <link rel="stylesheet" href="../../assets/deep-sky.css?v=orbit">
+  <link rel="stylesheet" href="../../assets/deep-sky.css?v=world">
   <link rel="stylesheet" href="../../assets/specimens.css?v=sky">
   <link rel="stylesheet" href="../project.css?v=orbit">
   <script src="../../assets/sky-dust.js?v=orbit" defer></script>

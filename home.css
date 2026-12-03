@@ -129,3 +129,71 @@ img { display:block; max-width:100%; }
   html { scroll-behavior:auto; }
   .entry img { transition:none; }
 }
+
+/* A soft band of light stays on the fold as the next page is uncovered. */
+@property --leaf-edge {
+  syntax:"<length>";
+  inherits:false;
+  initial-value:0px;
+}
+:root {
+  --turn-slant:clamp(64px,16vw,208px);
+  --fold-width:clamp(30px,10vw,135px);
+  --turn-time:920ms;
+  --turn-ease:cubic-bezier(.34,.02,.18,1);
+}
+.reading-fold {
+  position:fixed;
+  inset:0 auto 0 0;
+  width:var(--fold-width);
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent 10%,#1015224d 43%,#e0ccadab 50%,#fffaeeed 53%,#e4d1b878 67%,transparent);
+  view-transition-name:reading-fold;
+}
+[data-page-turn="close"] .reading-fold {
+  background:linear-gradient(90deg,transparent,#94a2c03b 23%,#d7dbe7a3 45%,#fcf3dccc 50%,#0d152d4d 56%,transparent 95%);
+}
+[data-page-turn] .fold-fallback { z-index:10; width:100%; background:#f2ece1; }
+[data-page-turn="close"] .fold-fallback { background:#101c30; }
+
+@keyframes turn-leaf {
+  from { --leaf-edge:calc(105vw + var(--turn-slant)); }
+  to { --leaf-edge:calc(-5vw - var(--turn-slant)); }
+}
+@keyframes page-exposure {
+  from { filter:brightness(.83); }
+  to { filter:brightness(1); }
+}
+html[data-page-turn]::view-transition-group(root) { animation:none; overflow:clip; }
+html[data-page-turn]::view-transition-old(root),
+html[data-page-turn]::view-transition-new(root) { mix-blend-mode:normal; height:100%; }
+html[data-page-turn]::view-transition-new(root) { z-index:0; animation:page-exposure var(--turn-time) ease-out both; }
+html[data-page-turn]::view-transition-old(root) { z-index:1; animation:turn-leaf var(--turn-time) var(--turn-ease) both; }
+html[data-page-turn="open"]::view-transition-old(root) {
+  clip-path:polygon(0 0,calc(var(--leaf-edge) - var(--turn-slant) / 2) 0,calc(var(--leaf-edge) + var(--turn-slant) / 2) 100%,0 100%);
+}
+html[data-page-turn="close"]::view-transition-old(root) {
+  animation-direction:reverse;
+  clip-path:polygon(calc(var(--leaf-edge) - var(--turn-slant) / 2) 0,100% 0,100% 100%,calc(var(--leaf-edge) + var(--turn-slant) / 2) 100%);
+}
+html[data-page-turn]::view-transition-group(reading-fold) {
+  z-index:2;
+  animation:turn-leaf var(--turn-time) var(--turn-ease) both;
+  transform:translateX(calc(var(--leaf-edge) - var(--fold-width) / 2)) skewX(atan2(var(--turn-slant), 100vh));
+}
+html[data-page-turn="close"]::view-transition-group(reading-fold) { animation-direction:reverse; }
+html[data-page-turn]::view-transition-new(reading-fold) { animation:none; }
+@media (prefers-reduced-motion:reduce) {
+  html[data-page-turn]::view-transition-group(*),
+  html[data-page-turn]::view-transition-old(*),
+  html[data-page-turn]::view-transition-new(*) { animation-duration:1ms; }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto; }
+  html:not([data-page-turn]) .entry-lens img { view-transition-name:lens-image; }
+  ::view-transition-group(lens-image) {
+    animation-duration:.55s;
+    animation-timing-function:cubic-bezier(.22,.65,.25,1);
+  }
+}

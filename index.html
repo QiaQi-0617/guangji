@@ -6,8 +6,8 @@
   <meta name="description" content="光迹 · 曾洽的实验、研究与课堂手记。">
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 曾洽</title>
-  <link rel="stylesheet" href="./home.css?v=first-light">
-  <script src="./home.js?v=first-light" defer></script>
+  <link rel="stylesheet" href="./home.css?v=turn-page">
+  <script src="./home.js?v=turn-page" defer></script>
 </head>
 <body>
   <a class="skip" href="#reading">跳到选读</a>
@@ -20,36 +20,36 @@
     <header class="site-top page-width">
       <a class="signature" href="./" aria-label="光迹首页">曾洽</a>
       <nav aria-label="浏览">
-        <a href="#archive">目录</a>
+        <a href="#archive" data-turn>目录</a>
         <a href="works/class-notes/core/">课堂笔记</a>
         <a href="sky.html">星图</a>
       </nav>
     </header>
     <section class="page-width cover" aria-labelledby="title">
       <div class="cover-text">
-        <h1 id="title">光迹</h1>
+        <h1 id="title" tabindex="-1">光迹</h1>
         <p>光从远处来，<br>也从纸上来。</p>
       </div>
-      <a class="begin" href="#reading">翻开</a>
+      <a class="begin" href="#reading" data-turn>翻开</a>
     </section>
   </div>
 
   <section class="reading page-width" id="reading" aria-labelledby="reading-title">
     <div class="section-heading">
-      <h2 id="reading-title">选读</h2>
-      <a href="#archive">全部篇目</a>
+      <h2 id="reading-title" tabindex="-1">选读</h2>
+      <a href="#archive" data-turn>全部篇目</a>
     </div>
     <div class="reading-grid">
       <article class="entry entry-lens">
         <a href="projects/lens/">
-          <figure><img src="assets/einstein-ring.webp" alt="光线弯成环形的引力透镜示意图" width="1672" height="941" loading="lazy"></figure>
+          <figure><img src="assets/einstein-ring.webp" alt="光线弯成环形的引力透镜示意图" width="1672" height="941"></figure>
           <h3>引力透镜</h3>
           <p>光在星系附近转弯。</p>
         </a>
       </article>
       <article class="entry entry-notes">
         <a href="works/class-notes/core/">
-          <figure><img src="works/class-notes/core/relativity.webp" alt="广义相对论笔记手写页" loading="lazy"></figure>
+          <figure><img src="works/class-notes/core/relativity.webp" alt="广义相对论笔记手写页"></figure>
           <h3>课堂笔记</h3>
           <p>13 门课的手写推导与复习稿。</p>
         </a>
@@ -64,7 +64,7 @@
   </section>
 
   <section class="archive page-width" id="archive" aria-labelledby="archive-title">
-    <div class="section-heading"><h2 id="archive-title">目录</h2></div>
+    <div class="section-heading"><h2 id="archive-title" tabindex="-1">目录</h2></div>
     <div class="archive-columns">
       <!-- contents:start -->
       <section><h3>物理与仿真</h3><ul>
@@ -102,6 +102,7 @@
   </section>
 
   </main>
-  <footer class="site-foot page-width"><span>曾洽</span><a href="#top">回到开篇</a></footer>
+  <footer class="site-foot page-width"><span>曾洽</span><a href="#top" data-turn>回到开篇</a></footer>
+  <div class="reading-fold" aria-hidden="true" hidden></div>
 </body>
 </html>
