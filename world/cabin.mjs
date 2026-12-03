@@ -1,9 +1,24 @@
 import * as THREE from "./vendor/three.module.js";
-import {paintedTexture, randomSource} from "./materials.mjs";
-import {makeTome} from "./books.mjs";
+import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
+import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
+import {makeTome} from "./books.mjs?v=timber";
 import {placeProp} from "./props.mjs";
 
 const brick = new THREE.BoxGeometry(1, 1, 1);
+function boxGeometry(material,w,h,d,x,y,z) {
+  const {tileMeters,bevel}=material.userData;
+  if(!tileMeters)return brick;
+  const geometry=bevel ? new RoundedBoxGeometry(w,h,d,1,Math.min(bevel,h*.31,d*.26))
+    : new THREE.BoxGeometry(w,h,d);
+  const uv=geometry.getAttribute("uv"), normal=geometry.getAttribute("normal");
+  for(let i=0;i<uv.count;i++){
+    const horizontal=Math.abs(normal.getX(i))>.51;
+    const top=Math.abs(normal.getY(i))>.51;
+    uv.setXY(i, ((uv.getX(i)-.5)*(horizontal?d:w)+(horizontal?z:x))/tileMeters,
+      ((uv.getY(i)-.5)*(top?d:h)+(top?z:y))/tileMeters);
+  }
+  return geometry;
+}
 const fireVertex = `
   varying vec2 tex;
   void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
@@ -33,29 +48,22 @@ export function buildCabin(scene, m, solid, courses) {
   const random=randomSource(248);
   const clickable = [];
   function box(parent, mat, w,h,d,x,y,z) {
-    const mesh=new THREE.Mesh(brick,mat);
-    mesh.scale.set(w,h,d);
+    const geometry=boxGeometry(mat,w,h,d,x,y,z);
+    const mesh=new THREE.Mesh(geometry,mat);
+    if(geometry===brick)mesh.scale.set(w,h,d);
     mesh.position.set(x,y,z);
     mesh.receiveShadow=true;
+    mesh.castShadow=!mat.transparent&&w>.10&&h>.08;
     parent.add(mesh);
     return mesh;
   }
   const block=(mat,w,h,d,x,y,z)=>box(room,mat,w,h,d,x,y,z);
   const h=3.72, halfW=6.45, halfD=5.6, floor=.24;
-  const joist=.24;
   function xWall(x,zMin,zMax,bottom,top) {
-    const n=Math.ceil((top-bottom)/joist);
-    for(let i=0;i<n;i++){
-      const strip=(top-bottom)/n;
-      block(m.wall,.24,strip-.013,zMax-zMin,x,bottom+strip*(i+.5),(zMin+zMax)/2);
-    }
+    block(m.wall,.24,top-bottom,zMax-zMin,x,(bottom+top)/2,(zMin+zMax)/2);
   }
   function zWall(z,xMin,xMax,bottom,top) {
-    const n=Math.ceil((top-bottom)/joist);
-    for(let i=0;i<n;i++){
-      const strip=(top-bottom)/n;
-      block(m.wall,xMax-xMin,strip-.013,.24,(xMin+xMax)/2,bottom+strip*(i+.5),z);
-    }
+    block(m.wall,xMax-xMin,top-bottom,.24,(xMin+xMax)/2,(bottom+top)/2,z);
   }
   for(const [left,right,a,b] of [[-halfW,-.94,-5.05,-2.53],[.94,halfW,2.48,4.95]]) {
     zWall(halfD,left,a,floor,h);
@@ -80,17 +88,26 @@ export function buildCabin(scene, m, solid, courses) {
     for(const z of [-halfD,halfD]) block(m.trim,.31,h,.34,x,h/2,z);
   }
   block(m.trim,13.28,.27,11.5,0,.03,0);
-  for(let i=0;i<25;i++) {
-    block(i%5===0?m.wall:m.floor,12.74,.18,.442,0,.15,-5.32+i*.445);
-  }
+  block(m.floor,12.74,.18,11.02,0,.15,0);
   for(const [w,h2,d,y,z] of [[2.75,.16,1.05,.12,6],[2.88,.13,.44,-.004,6.69]]) block(m.trim,w,h2,d,0,y,z);
 
   const roofAngle=.40, roofSpan=7.84;
   for(const side of [-1,1]){
     const roof=block(m.slate,roofSpan,.19,12.75,side*3.55,5.00,0);
     roof.rotation.z=side*-roofAngle;
-    const snow=block(m.snow,roofSpan*.96,.036,12.40,side*3.54,5.11,0);
-    snow.rotation.z=roof.rotation.z;
+    for(const z of [-6.31,6.31]){
+      const fascia=block(m.trim,roofSpan+.12,.24,.14,side*3.55,4.97,z);
+      fascia.rotation.z=roof.rotation.z;
+    }
+    for(let i=0;i<9;i++){
+      const z=-5.83+i*1.46;
+      const beam=block(m.trim,.76,.19,.15,side*6.89,3.52,z);
+      beam.rotation.z=roof.rotation.z;
+    }
+    for(const [z,width] of [[-4.26,2.7],[.10,4.3],[4.77,1.9]]) {
+      const snow=block(m.snow,.80+random()*.32,.035,width,side*6.48,3.88,z);
+      snow.rotation.z=roof.rotation.z;
+    }
     const lining=block(m.ceiling,roofSpan,.13,11.3,side*3.6,4.88,0);
     lining.rotation.z=roof.rotation.z;
   }
@@ -99,10 +116,10 @@ export function buildCabin(scene, m, solid, courses) {
   const gableMesh=new THREE.ShapeGeometry(gable);
   gableMesh.computeBoundingBox();
   const uv=gableMesh.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+6.5)/13,(uv.getY(i)-3.7)/2.8);
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.2,uv.getY(i)/2.2);
   const gableMat=m.wall.clone();gableMat.side=THREE.DoubleSide;
   for (const z of [-halfD-.01,halfD+.01]){
-    const mesh=new THREE.Mesh(gableMesh,gableMat);mesh.position.z=z;room.add(mesh);
+    const mesh=new THREE.Mesh(gableMesh,gableMat);mesh.position.z=z;mesh.receiveShadow=true;mesh.castShadow=true;room.add(mesh);
   }
   for(const x of [-.99,.99])block(m.trim,.15,2.51,.32,x,1.42,5.60);
   block(m.trim,2.14,.19,.34,0,2.69,5.61);
@@ -150,6 +167,11 @@ export function buildCabin(scene, m, solid, courses) {
     for(let row=0;row<10;row++){
     for(let col=0;col<5;col++)block(m.stone[(row+col)%4],.46,.269,.37,-4.49+col*.46,3.21+row*.28,-5.05);
   }
+  for(let step=0;step<11;step++){
+    const a=Math.PI*(.08+.84*step/10);
+    const arch=block(m.stone[step%4],.19,.25,.46,-3.47+Math.cos(a)*1.30,1.42+Math.sin(a)*.61,-4.45);
+    arch.rotation.z=(a-Math.PI/2)*.53;
+  }
   block(m.shelf,4.15,.18,.70,-3.48,2.28,-4.60);
   block(m.stone[1],3.9,.21,1.38,-3.45,.30,-4.43);
   block(m.stone[2],3.64,.09,1.27,-3.45,.44,-4.44);
@@ -183,10 +205,25 @@ export function buildCabin(scene, m, solid, courses) {
   room.add(embers);
   const fireLight=new THREE.PointLight(0xffa65f,58,18,2);
   fireLight.position.set(-3.42,1.20,-3.62);room.add(fireLight);
+  fireLight.shadow.mapSize.set(256,256);
+  fireLight.shadow.camera.near=.12;fireLight.shadow.camera.far=14;
+  fireLight.shadow.normalBias=.018;fireLight.shadow.bias=-.001;
+  fireLight.shadow.autoUpdate=false;
   const shelfLight=new THREE.PointLight(0xffd4a0,15,9,2);
   shelfLight.position.set(3.34,2.42,-3.45);room.add(shelfLight);
   const windowLight=new THREE.PointLight(0x8eafd8,31,12,2);
   windowLight.position.set(-5.85,2.2,.02);room.add(windowLight);
+
+  // Thin puffs above the chimney catch the colder air outdoors.
+  const smokeMap=paintedTexture(96,96,(ctx,w,h)=>{
+    const gradient=ctx.createRadialGradient(w*.52,h*.53,0,w*.52,h*.53,w*.46);
+    gradient.addColorStop(0,"#b2b7c5b6");gradient.addColorStop(.56,"#959fb151");gradient.addColorStop(1,"#959fb100");
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+  });
+  const chimneySmoke=Array.from({length:9},()=>{
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeMap,transparent:true,depthWrite:false,opacity:.10}));
+    room.add(sprite);return sprite;
+  });
 
   // Books have volume, readable spine textures and their own destinations.
   block(m.trim,5.13,3.09,.14,3.39,1.85,-5.25);
@@ -254,6 +291,13 @@ export function buildCabin(scene, m, solid, courses) {
 
   function tick(time) {
     flameUniforms.forEach(uniform=>{uniform.value=time;});
+    chimneySmoke.forEach((puff,i)=>{
+      const age=(time*.19+i/9)%1;
+      puff.position.set(-3.48-age*4.3,6.02+age*3.25,-5.04+age*.75);
+      puff.scale.setScalar(.41+age*2.4);
+      puff.material.opacity=Math.sin(Math.PI*age)*.15;
+      puff.material.rotation=age*.4;
+    });
     fireLight.intensity=55+7*Math.sin(time*13)+5*Math.sin(time*23.4)+6*Math.sin(time*4.3);
     doorWash.intensity=20+1.9*Math.sin(time*6.3);
     emberOffsets.forEach(([a,b,c],index)=>{
@@ -264,5 +308,10 @@ export function buildCabin(scene, m, solid, courses) {
     });
     emberGeo.attributes.position.needsUpdate=true;
   }
-  return {door,clickable,tick};
+  function lightInterior(enabled){
+    if(fireLight.castShadow===enabled)return;
+    fireLight.castShadow=enabled;
+    if(enabled)fireLight.shadow.needsUpdate=true;
+  }
+  return {door,clickable,tick,lightInterior};
 }

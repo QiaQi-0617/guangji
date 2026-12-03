@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
-import {paintedTexture, randomSource} from "./materials.mjs";
+import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
 const palettes=["#583446","#273d53","#575036","#605039","#344f46","#534459","#754638"];
 const sharedBox=new THREE.BoxGeometry(1,1,1);

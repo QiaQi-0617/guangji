@@ -13,4 +13,5 @@
 
 - [Open Spellbook](https://tevy.dev/models/open-spellbook)，tevy，CC0 1.0。木屋窗边使用 v1 LOD1。
 - [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01)，James Ray Cock / Poly Haven，CC0 1.0。门口灯笼使用 1K glTF，纹理缩小到 512 像素。
+- 湖岸与木屋材质来自 Poly Haven 的 [Dark Planks](https://polyhaven.com/a/dark_planks)、[Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn)、[Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry)、[Roof Slates 03](https://polyhaven.com/a/roof_slates_03) 和 [Rocks Ground 02](https://polyhaven.com/a/rocks_ground_02)。均为 CC0，色彩和法线贴图缩小到 768 像素。
 - Three.js 0.160.1 与所用加载器遵循 [MIT 许可证](vendor/LICENSE)。

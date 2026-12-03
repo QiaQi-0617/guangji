@@ -60,16 +60,49 @@ function stone() {
   });
 }
 
-export function worldMaterials() {
+const surfaceLoader=new THREE.TextureLoader();
+
+async function surface(name,fallback,tileMeters,params={}) {
+  const {normalScale=.8,...rest}=params;
+  const material=new THREE.MeshStandardMaterial({map:fallback,roughness:.9,...rest});
+  material.userData.tileMeters=tileMeters;
+  try{
+    const load=(kind)=>surfaceLoader.loadAsync(new URL(`textures/${name}-${kind}.webp`,import.meta.url).href);
+    const [color,normal]=await Promise.all([load("diff"),load("nor_gl")]);
+    color.colorSpace=THREE.SRGBColorSpace;
+    for(const texture of [color,normal]){
+      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+      texture.anisotropy=4;
+    }
+    material.map=color;
+    material.normalMap=normal;
+    material.normalScale.setScalar(normalScale);
+    material.needsUpdate=true;
+  }catch(error){console.info("Using local material for "+name,error);}
+  return material;
+}
+
+export async function worldMaterials() {
   const grain = wood();
   const stoneMap = stone();
+  const [boards,floor,rock,slates,ground]=await Promise.all([
+    surface("boards",grain,2.2,{color:0xe4c5a4,normalScale:.72}),
+    surface("floor",grain,2.5,{color:0xcba786,roughness:.81,normalScale:.64}),
+    surface("rock",stoneMap,1.1,{color:0xc4b3a8,normalScale:.91}),
+    surface("slates",stoneMap,2.4,{color:0x97a2b6,roughness:.88,normalScale:.67}),
+    surface("ground",stoneMap,2.3,{color:0xb1bac5,normalScale:.48,vertexColors:true})
+  ]);
+  const deepStone=[0xb1a49b,0xa09c9e,0x898486,0xc5b7ad].map(color=>{
+    const stone=rock.clone();stone.color.set(color);stone.userData.bevel=.047;return stone;
+  });
+  const timberTrim=floor.clone();timberTrim.color.set(0x896650);timberTrim.userData.tileMeters=1.9;
+  const woodShelf=floor.clone();woodShelf.color.set(0x9c765f);woodShelf.userData.tileMeters=1.65;
   const timber = (color) => new THREE.MeshStandardMaterial({map:grain,color,roughness:.93});
   const plain = (color) => new THREE.MeshStandardMaterial({color,roughness:.88});
   return {
-    wall:timber("#b18562"), trim:timber("#583927"), door:timber("#936042"),
-    floor:timber("#c69c75"), ceiling:timber("#927451"), shelf:timber("#77472b"),
-    stone:[0xb5a294,0x978b84,0x796e68,0xc4ad94].map(color=>new THREE.MeshStandardMaterial({map:stoneMap,color,roughness:1})),
-    iron:plain(0x38302b), slate:plain(0x3b4356), snow:plain(0xa1aebd), earth:plain(0x3e4547), path:plain(0x646463),
+    wall:boards, trim:timberTrim, door:timber("#99775d"),
+    floor, ceiling:floor, shelf:woodShelf, ground,
+    stone:deepStone, iron:plain(0x38302b), slate:slates, snow:plain(0xb0bdcd), earth:rock,
     pine:plain(0x1e3c42), glass:new THREE.MeshBasicMaterial({color:0x879baf,opacity:.13,transparent:true,depthWrite:false,side:THREE.DoubleSide}),
     glow:new THREE.MeshBasicMaterial({color:0xffb664}), paper:plain(0xdeccb3)
   };

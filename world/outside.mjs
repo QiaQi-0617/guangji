@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.js";
-import {paintedTexture, randomSource} from "./materials.mjs";
+import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
 const skyVertex = `
   varying vec3 direction;
@@ -14,11 +14,13 @@ const skyFragment = `
     vec3 d=normalize(direction);
     vec3 cold=vec3(.026,.052,.114);
     vec3 low=vec3(.154,.234,.352);
-    vec3 sunDir=normalize(vec3(-.72,.095,-.50));
+    vec3 sunDir=normalize(vec3(-.58,.055,-.814));
     float warmth=pow(max(0.,dot(d,sunDir)),10.)*exp(-abs(d.y-.04)*11.);
     vec3 color=mix(low,cold,smoothstep(-.025,.68,d.y)) + warmth*vec3(.30,.13,.062);
     float halo=pow(max(dot(d,sunDir),0.),210.);
-    color+=halo*vec3(.20,.107,.050);
+    color+=halo*vec3(.18,.092,.044);
+    float bank=exp(-abs(d.y-.041-.012*sin(d.x*8.0+d.z*4.3))*60.);
+    color+=bank*vec3(.034,.044,.052)*(.5+.5*warmth);
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
   }
@@ -43,7 +45,7 @@ const waterFragment = `
     float film=.4*sin(3.6*p.x-.23*p.y+time*.81)+.4*sin(1.23*p.x+.6*p.y-time*.51);
     float gloss=pow(clamp(.45+wave*.30+film*.19,0.,1.),3.);
     float horizon=pow(max(0.,1.-abs(look.y)),9.);
-    vec2 beam=normalize(vec2(-.72,-.50));
+    vec2 beam=normalize(vec2(-.58,-.814));
     float light=pow(max(0.,dot(normalize(look.xz),beam)),29.);
     vec3 water=mix(vec3(.017,.032,.062),vec3(.107,.169,.257),horizon*.85);
     water+=gloss*vec3(.030,.042,.063)*(1.-distant*.68);
@@ -71,11 +73,11 @@ export function buildOutside(scene, material, solid) {
   starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(stars,3));
   scene.add(new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xaebed6,size:.8,sizeAttenuation:true,transparent:true,opacity:.75,depthWrite:false,fog:false})));
 
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(320,500),new THREE.ShaderMaterial({
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(370,500),new THREE.ShaderMaterial({
     vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:{time:{value:0}}
   }));
   lake.rotation.x=-Math.PI/2;
-  lake.position.set(-173,-.36,-36);
+  lake.position.set(-177,-.36,-36);
   scene.add(lake);
 
   const geometry = new THREE.PlaneGeometry(228,285,72,92);
@@ -83,22 +85,45 @@ export function buildOutside(scene, material, solid) {
   geometry.translate(100,0,-43);
   const attr=geometry.attributes.position;
   const palette=[];
+  const snowPack=[];
+  const uvs=geometry.attributes.uv;
   const path = z=> z>6 ? -4.15*Math.sin(Math.min(z-6,36)*.073) : 0;
   const shore = z=> -10.4 + Math.sin(z*.055)*1.6+Math.sin(z*.13)*.66;
-  const dark=new THREE.Color(0x343e47), frost=new THREE.Color(0x9ba6b3), earth=new THREE.Color(0x49414a);
+  const landHeight=(x,z)=>{
+    const closeCabin=Math.abs(x)<8&&Math.abs(z)<9;
+    const nearPath=Math.abs(x-path(z))<2.45;
+    const hills=Math.min(1,Math.max(0,(x-17)/48));
+    const rise=hills*(1.18+Math.sin(x*.079+z*.034)*.74+Math.cos(z*.053)*.52);
+    if(x<shore(z))return -.65;
+    if(closeCabin || nearPath)return -.08;
+    return -.09+.139*Math.sin(x*.34)*Math.cos(z*.26)+rise;
+  };
+  const dark=new THREE.Color(0x8394a9), frost=new THREE.Color(0xd3dfea), earth=new THREE.Color(0xa3988e);
   const color=new THREE.Color();
   for(let i=0;i<attr.count;i++){
     const x=attr.getX(i),z=attr.getZ(i);
     const nearPath=Math.abs(x-path(z))<2.45;
     const closeCabin=Math.abs(x)<8&&Math.abs(z)<9;
-    const height=x<shore(z)?-.7: closeCabin||nearPath ? -.09 : -.11+.21*Math.sin(x*.34)*Math.cos(z*.26)+random()*.11;
+    const height=landHeight(x,z);
     attr.setY(i,height);
-    color.copy(dark).lerp(nearPath||closeCabin?earth:frost,nearPath?.28:(.13+random()*.42));
+    uvs.setXY(i,x/2.3,z/2.3);
+    color.copy(dark).lerp(nearPath||closeCabin?earth:frost,nearPath?.66:(.31+random()*.43));
     palette.push(color.r,color.g,color.b);
+    const edge=Math.abs(x-path(z))-1.65;
+    snowPack.push(closeCabin?.05:Math.max(0,Math.min(1,edge*.25+(Math.sin(x*.93+z*.47)+1)*.15)));
   }
   geometry.setAttribute("color",new THREE.Float32BufferAttribute(palette,3));
   geometry.computeVertexNormals();
-  const bank = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+  geometry.setAttribute("winterCover",new THREE.Float32BufferAttribute(snowPack,1));
+  material.ground.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader
+      .replace("#include <common>","#include <common>\n attribute float winterCover; varying float snowCover;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\n snowCover=winterCover;");
+    shader.fragmentShader=shader.fragmentShader
+      .replace("#include <common>","#include <common>\n varying float snowCover;")
+      .replace("#include <map_fragment>","#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.32+vec3(.45,.50,.58),smoothstep(.23,.98,snowCover)*.78);");
+  };
+  const bank = new THREE.Mesh(geometry,material.ground);
   bank.receiveShadow=true;
   scene.add(bank);
 
@@ -163,10 +188,11 @@ export function buildOutside(scene, material, solid) {
     const z=-57+random()*130;
     const x=n<290?shore(z)+random()*3.1:-9+random()*44;
     const r=.04+random()**2*(Math.abs(x-path(z))<2.45?.12:.51);
-    dummy.position.set(x, -.10+r*.18, z);dummy.scale.set(r*(.75+random()),r*.55,r);
+    dummy.position.set(x,landHeight(x,z)+r*.23,z);dummy.scale.set(r*(.75+random()),r*.55,r);
     dummy.rotation.set(random(),random()*5,random());dummy.updateMatrix();
     stones.setMatrixAt(n,dummy.matrix);stones.setColorAt(n,tints[n%3]);
   }
+  stones.castShadow=true;stones.receiveShadow=true;
   scene.add(stones);
 
   for(let layer=0;layer<3;layer++){
@@ -191,21 +217,26 @@ export function buildOutside(scene, material, solid) {
     const pathX=path(z);
     if(nearCabin || (z>5&&Math.abs(x-pathX)<3.3) || (z>15&&z<43&&x<5)) continue;
     const height =2.8+random()**.7*6.5, width=height*(.15+random()*.062);
-    trunks.push([x,height*.31,z,.09+height*.023,height*.65,.09+height*.023]);
+    const base=landHeight(x,z);
+    trunks.push([x,base+height*.31,z,.09+height*.023,height*.65,.09+height*.023]);
     const near = x<25&&z>-25&&z<50;
     if(near){
+      for(let layer=0;layer<6;layer++){
+        const taper=width*(.76-layer*.105);
+        foliage.push([x,base+height*(.35+layer*.107),z,taper,height*.31,taper]);
+      }
       for(let tier=0;tier<8;tier++){
         const heightRatio=.28+tier*.082;
         for(let branch=0;branch<8;branch++){
           const a=branch*Math.PI/4+random()*.42+(tier%2)*.42;
           const length=width*(1.24-heightRatio)*(1.04+random()*.40);
-          branchRows.push([x+Math.cos(a)*length*.45,height*heightRatio,z-Math.sin(a)*length*.45,
-            length,length*(.43+random()*.20),a,(random()-.5)*.3]);
+          branchRows.push([x+Math.cos(a)*length*.45,base+height*heightRatio,z-Math.sin(a)*length*.45,
+            length,length*(.43+random()*.20),a,-.32+(random()-.5)*.57]);
         }
       }
     }else{
       for(let tier=0;tier<4;tier++){
-        const w=width*(1-.145*tier), y=height*(.34+.147*tier);
+        const w=width*(1-.145*tier), y=base+height*(.34+.147*tier);
         foliage.push([x,y,z,w,height*.42,w]);
         if(n%3===0)snowCaps.push([x,y+height*.068,z,w*.70,height*.32,w*.70]);
       }
@@ -218,7 +249,7 @@ export function buildOutside(scene, material, solid) {
       dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,index*2.4,0);
       dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
     });
-    scene.add(mesh);
+    mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
   }
   forestMesh(new THREE.CylinderGeometry(1,1,1,6),material.trim,trunks);
   const crown=new THREE.ConeGeometry(1,1,12,3);
@@ -264,6 +295,23 @@ export function buildOutside(scene, material, solid) {
     dummy.updateMatrix();branches.setMatrixAt(i,dummy.matrix);
   });
   scene.add(branches);
+  const reeds=[];
+  for(let i=0;i<53;i++) {
+    const z=-12+random()*67,x=shore(z)+1.1+random()*1.65;
+    if(Math.abs(z-dock.center)<2.1 || (z<7 && x>-8.1))continue;
+    for(let stem=0;stem<5;stem++)reeds.push([x+(random()-.5)*.32,z+(random()-.5)*.29,.14+random()*.44,random()*Math.PI*2]);
+  }
+  const reedGeometry=new THREE.BufferGeometry();
+  reedGeometry.setAttribute("position",new THREE.Float32BufferAttribute([-.014,0,0,.016,0,0,.025,.51,0,.016,0,0,.038,1,0,.025,.51,0],3));
+  reedGeometry.computeVertexNormals();
+  const reedsMesh=new THREE.InstancedMesh(reedGeometry,new THREE.MeshStandardMaterial({
+    color:0x867c6f,side:THREE.DoubleSide,roughness:1
+  }),reeds.length);
+  reeds.forEach(([x,z,h,angle],index)=>{
+    dummy.position.set(x,landHeight(x,z),z);dummy.scale.set(Math.max(.64,h*1.9),h,1);
+    dummy.rotation.set((index%3-1)*.24,angle,0);dummy.updateMatrix();reedsMesh.setMatrixAt(index,dummy.matrix);
+  });
+  scene.add(reedsMesh);
   const snowPositions = new Float32Array(84*3);
   const starts=Array.from({length:84},()=>[random()*70-30,random()*9,random()*75-36,random()]);
   const snowGeometry=new THREE.BufferGeometry();
@@ -281,5 +329,5 @@ export function buildOutside(scene, material, solid) {
     });
     snowGeometry.attributes.position.needsUpdate=true;
   }
-  return {water:lake.material.uniforms.time, shore, dock, onDock, clickable:[tube], updateSnow};
+  return {water:lake.material.uniforms.time, shore, landHeight, dock, onDock, clickable:[tube], updateSnow};
 }

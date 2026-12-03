@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
-import {worldMaterials} from "./materials.mjs";
-import {buildOutside} from "./outside.mjs";
-import {buildCabin} from "./cabin.mjs";
+import {worldMaterials} from "./materials.mjs?v=timber";
+import {buildOutside} from "./outside.mjs?v=timber";
+import {buildCabin} from "./cabin.mjs?v=timber";
 import {places} from "./places.mjs";
 
 const page = document.getElementById("world");
@@ -50,7 +50,9 @@ async function start() {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1,innerWidth<700?1.35:1.7));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.17;
+  renderer.toneMappingExposure=1.22;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   page.append(renderer.domElement);
   const canvas=renderer.domElement;
   canvas.setAttribute("aria-hidden","true");
@@ -62,23 +64,29 @@ async function start() {
   scene.add(new THREE.HemisphereLight(0x99b9ee,0x574638,1.08));
   scene.add(new THREE.AmbientLight(0x677789,.18));
   const moon=new THREE.DirectionalLight(0xa8c1e9,1.02);
-  moon.position.set(-21,27,12);
+  moon.position.set(-19,21,15);
+  moon.castShadow=true;
+  moon.shadow.mapSize.set(1024,1024);
+  Object.assign(moon.shadow.camera,{left:-22,right:24,top:18,bottom:-20,near:1,far:64});
+  moon.shadow.bias=-.0002;
+  moon.shadow.normalBias=.028;
+  moon.shadow.autoUpdate=false;
+  moon.shadow.needsUpdate=true;
   scene.add(moon);
-  const materials=worldMaterials();
+  const [materials,courses]=await Promise.all([worldMaterials(),coursesForShelf()]);
   const block=(minX,maxX,minZ,maxZ)=>covered.push([minX,maxX,minZ,maxZ]);
   const outside=buildOutside(scene,materials,block);
-  const courses=await coursesForShelf();
   const cabin=buildCabin(scene,materials,block,courses);
   const objects=[...cabin.clickable,...outside.clickable];
   const tomes=cabin.clickable.filter(object=>object.userData.tome);
   let [x,z]=places.shore.position;
   let height=1.65,yaw=0,pitch=0,doorOpen=false;
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
-  let route=[],onArrival=null,guideLabel="";
+  let route=[],onArrival=null,guideLabel="",doorAtRest=true;
   const ray=new THREE.Raycaster();
   const point=new THREE.Vector2();
   const view=new THREE.Vector3();
-  const eye=()=>outside.onDock(x,z)?1.82:Math.abs(x)<6.44&&Math.abs(z)<5.68?1.88:1.66;
+  const eye=()=>outside.onDock(x,z)?1.82:Math.abs(x)<6.44&&Math.abs(z)<5.68?1.88:1.74+outside.landHeight(x,z);
   const inside=()=>Math.abs(x)<6.36&&Math.abs(z)<5.52;
   const byShelf=()=>inside() && x>.45 && z<-.95;
   const angleDifference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -198,13 +206,19 @@ async function start() {
   interactButton.addEventListener("click",()=>use(aim));
   document.getElementById("close-book").addEventListener("click",()=>noteDialog.close());
   noteDialog.addEventListener("click",event=>{
-    if(event.target.closest("a"))savePosition();
+    if(event.target.closest("a")){
+      savePosition();
+      noteDialog.close();
+    }
     if(event.target===noteDialog){
       const bounds=noteDialog.getBoundingClientRect();
       if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)noteDialog.close();
     }
   });
   noteDialog.addEventListener("close",()=>page.focus({preventScroll:true}));
+  addEventListener("pageshow",event=>{
+    if(event.persisted && noteDialog.open)noteDialog.close();
+  });
   document.querySelector(".world-head nav").addEventListener("click",event=>{if(event.target.closest("a"))savePosition();});
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
@@ -299,7 +313,11 @@ async function start() {
     camera.position.set(x,height+(walking&&!lowMotion.matches?Math.sin(clock)*.013:0),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
-    cabin.door.rotation.y+=((doorOpen?1.48:0)-cabin.door.rotation.y)*Math.min(1,dt*(lowMotion.matches?50:5));
+    const angle=doorOpen?1.48:0;
+    const doorStill=Math.abs(angle-cabin.door.rotation.y)<.015;
+    if(doorStill!==doorAtRest){doorAtRest=doorStill;moon.shadow.needsUpdate=true;}
+    cabin.door.rotation.y+=(angle-cabin.door.rotation.y)*Math.min(1,dt*(lowMotion.matches?50:5));
+    cabin.lightInterior(inside());
     cabin.tick(lowMotion.matches?0:time);
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
