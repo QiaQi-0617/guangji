@@ -1,5 +1,5 @@
-import {buildLoft} from "./loft.mjs?v=solstice";
-import {buildDesk} from "./desk.mjs?v=solstice";
+import {buildLoft} from "./loft.mjs?v=keepsakes";
+import {buildDesk} from "./desk.mjs?v=keepsakes";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
@@ -44,7 +44,7 @@ const fireFragment = `
   }
 `;
 
-export function buildCabin(scene, m, solid, courses) {
+export function buildCabin(scene, m, solid, courses,works) {
   const room = new THREE.Group();
   scene.add(room);
   const random=randomSource(248);
@@ -323,13 +323,7 @@ export function buildCabin(scene, m, solid, courses) {
   // Window bench and a small volume leading back to the complete anthology.
   block(m.shelf,1.03,.14,2.89,-5.47,.94,2.55);
   for(const x of [-5.85,-5.13]) for(const z of [1.40,3.71]) block(m.trim,.13,.68,.13,x,.53,z);
-  const anthology=block(m.door,.61,.09,.86,-5.26,1.06,2.38);
-  anthology.rotation.y=.21;
-  anthology.userData={kind:"book",label:"光迹 · 文集",href:"reading.html",meta:"实验、研究与手记",books:[]};
-  placeProp(room,"models/open-spellbook.glb",{position:[-5.25,1.010,2.38],height:.78,angle:.22,fitAxis:"x"})
-    .then(()=>{anthology.material=new THREE.MeshBasicMaterial({visible:false});})
-    .catch(error=>console.info("Optional open tome unavailable",error));
-  clickable.push(anthology,...buildDesk(room,m,box,solid));
+  clickable.push(...buildDesk(room,m,box,solid,works));
   solid(-5.99,-4.93,1.10,4.03);
 
   function tick(time) {

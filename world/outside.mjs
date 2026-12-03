@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
-import {buildBankTrees} from "./trees.mjs?v=solstice";
+import {buildBankTrees} from "./trees.mjs?v=keepsakes";
 
 const skyVertex = `
   varying vec3 direction;
@@ -258,7 +258,8 @@ export function buildOutside(scene, material, solid) {
       const radius=115+layer*65;
       const peak=5+layer*4+random()*2.1+9*Math.sin(n*.26+layer*.4)**2+8*Math.sin(n*.13+layer*.7)**2;
       vertices.push(radius*Math.cos(angle),-1,radius*Math.sin(angle)-44);
-      vertices.push((radius+7)*Math.cos(angle),peak,(radius+7)*Math.sin(angle)-44);
+      const blend=THREE.MathUtils.smoothstep(Math.min(n,52-n),0,6);
+      vertices.push((radius+7)*Math.cos(angle),-1+(1+peak)*blend,(radius+7)*Math.sin(angle)-44);
       if(n>0)faces.push(n*2-2,n*2,n*2-1,n*2-1,n*2,n*2+1);
     }
     const ridges=new THREE.BufferGeometry();

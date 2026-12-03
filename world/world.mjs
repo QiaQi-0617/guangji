@@ -1,12 +1,15 @@
 import * as THREE from "./vendor/three.module.js";
 import {worldMaterials} from "./materials.mjs?v=timber";
-import {buildOutside} from "./outside.mjs?v=solstice";
-import {buildCabin} from "./cabin.mjs?v=solstice";
-import {places} from "./places.mjs?v=solstice";
+import {buildOutside} from "./outside.mjs?v=keepsakes";
+import {buildCabin} from "./cabin.mjs?v=keepsakes";
+import {collection} from "./collection.mjs?v=keepsakes";
+import {furnish} from "./objects.mjs?v=keepsakes";
+import {terrain,findWalk,isInside,jumper} from "./walk.mjs?v=keepsakes";
+import {destinations,places} from "./places.mjs?v=keepsakes";
 
-import {loftFloor,loftLanding,loftLevel,loftWalk,stairBase} from "./loft.mjs?v=solstice";
+import {loftLanding,loftLevel,stairBase} from "./loft.mjs?v=keepsakes";
 
-import {worldClock} from "./climate.mjs?v=solstice";
+import {worldClock} from "./climate.mjs?v=keepsakes";
 
 const page = document.getElementById("world");
 const status = document.getElementById("loading");
@@ -91,17 +94,24 @@ async function start() {
   moon.shadow.autoUpdate=false;
   moon.shadow.needsUpdate=true;
   scene.add(moon);
-  const [materials,courses]=await Promise.all([worldMaterials(),coursesForShelf()]);
+  const [materials,courses,works]=await Promise.all([worldMaterials(),coursesForShelf(),collection()]);
   const block=(minX,maxX,minZ,maxZ)=>covered.push([minX,maxX,minZ,maxZ]);
   const outside=buildOutside(scene,materials,block);
-  const cabin=buildCabin(scene,materials,block,courses);
-  const objects=[...cabin.clickable,...outside.clickable];
+  const cabin=buildCabin(scene,materials,block,courses,works);
+  const things=furnish(scene,materials,block,works);
+  outside.clickable[0].userData={...works.lens,outside:true};
+  const ground=terrain(outside,covered);
+  const jump=jumper();
+  const objects=[...cabin.clickable,...outside.clickable,...things.clickable];
   const tomes=cabin.clickable.filter(object=>object.userData.tome);
   let [x,z]=places.shore.position;
   let height=1.65,yaw=0,pitch=0,doorOpen=false,upstairs=false;
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
-  let pickup=null, currentBook=null, previousEntry=null;
+  let pickup=null,currentBook=null;
+  const historyStack=[];
+  let jumpHeight=0,sprintHeld=false,sprintTouch=false,turnToward=null;
+  const paths=document.getElementById("paths");
   const towardCamera=new THREE.Vector3(), liftScale=new THREE.Vector3(), coverFacing=new THREE.Quaternion();
   const cameraTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-.12);
   let storage;
@@ -117,13 +127,12 @@ async function start() {
     worldTime.time(Number(button.dataset.hour));
     updateClimate(true);
     weatherTitle.parentElement.open=false;
-    weatherTitle.focus();
+    page.focus({preventScroll:true});
   });
   const ray=new THREE.Raycaster();
   const point=new THREE.Vector2();
-  const view=new THREE.Vector3();
-  const eye=()=>outside.onDock(x,z)?1.82:inside()?loftFloor(x,z,upstairs)+1.64:1.74+outside.landHeight(x,z);
-  const inside=()=>Math.abs(x)<6.36&&Math.abs(z)<5.52;
+  const eye=()=>ground.eye(x,z,upstairs);
+  const inside=()=>isInside(x,z);
   const byShelf=()=>inside() && x>.45 && z<-.95;
   const byDesk=()=>inside() && x<-2.27 && z> -2.75 && z<1.15;
   const angleDifference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
@@ -160,19 +169,60 @@ async function start() {
 
   function clearRoute(){
     route=[];
-    onArrival=null;
+    onArrival=null;turnToward=null;
   }
   function clearCameraLook(){
     page.classList.remove("dragging");
     drag=null;
   }
-  const free=(px,pz)=>{
-    if((px<outside.shore(pz)+.55&&!outside.onDock(px,pz)) || px>82 || pz<-93 || pz>85)return false;
-    if(!doorOpen && Math.abs(px)<1.03 && pz>5.29 && pz<5.98)return false;
-    if(inside()&&!loftWalk(x,z,px,pz,upstairs))return false;
-    if(upstairs)return true;
-    return !covered.some(([lx,rx,lz,rz])=>px>lx-.23&&px<rx+.23&&pz>lz-.23&&pz<rz+.23);
-  };
+  const free=(px,pz)=>ground.canMove(x,z,upstairs,px,pz,doorOpen);
+  function visit(destination){
+    if(pickup||noteDialog.open)return;
+    clearRoute();
+    hoverTarget=null;
+    movement.clear();
+    paths.open=false;
+    page.focus({preventScroll:true});
+    const planned=findWalk({x,z,above:upstairs},destination,ground.canMove);
+    if(!planned.length){
+      status.textContent="这里过不去，往旁边走一步再试";
+      status.hidden=false;
+      setTimeout(()=>{status.hidden=true;},2400);
+      return;
+    }
+    if(inside()!==isInside(...destination.position))doorOpen=true;
+    route=planned;
+    onArrival=()=>{
+      const [tx,ty,tz]=destination.lookAt;
+      turnToward={yaw:Math.atan2(x-tx,z-tz),pitch:Math.atan2(ty-eye(),Math.hypot(x-tx,z-tz))};
+    };
+  }
+  const stops=document.getElementById("destinations");
+  for(const destination of destinations){
+    const button=document.createElement("button");
+    button.type="button";button.textContent=destination.name;
+    button.addEventListener("click",()=>visit(destination));
+    stops.append(button);
+  }
+  paths.hidden=false;
+  document.addEventListener("pointerdown",event=>{
+    if(!paths.contains(event.target))paths.open=false;
+    if(!weatherTitle.parentElement.contains(event.target))weatherTitle.parentElement.open=false;
+  });
+  function leap(){
+    if(noteDialog.open||pickup||jump.airborne)return;
+    clearRoute();hoverTarget=null;
+    jump.leap(eye());
+  }
+  const runButton=document.getElementById("sprint");
+  runButton.addEventListener("click",()=>{
+    sprintTouch=!sprintTouch;
+    runButton.setAttribute("aria-pressed",String(sprintTouch));
+  });
+  document.getElementById("jump").addEventListener("pointerdown",event=>{
+    event.preventDefault();leap();
+  });
+  document.getElementById("jump").addEventListener("click",event=>{if(event.detail===0)leap();});
   function walk(dx,dz){
     if(free(x+dx,z)) x+=dx;
     if(free(x,z+dz)) z+=dz;
@@ -184,7 +234,8 @@ async function start() {
     onArrival=()=>face(...places.hearth.lookAt);
   }
   function takePath() {
-    hoverTarget=null;
+    page.focus({preventScroll:true});
+    turnToward=null;hoverTarget=null;
     if(route.length){clearRoute();return;}
     if(upstairs){takeStairs();return;}
     if(inside()){
@@ -211,7 +262,8 @@ async function start() {
   guide.addEventListener("click",takePath);
   function takeStairs(){
     if(!inside()||pickup)return;
-    hoverTarget=null;
+    page.focus({preventScroll:true});
+    turnToward=null;hoverTarget=null;
     movement.clear();
     if(route.length){clearRoute();return;}
     if(upstairs){
@@ -227,20 +279,44 @@ async function start() {
   }
   stairsGuide.addEventListener("click",takeStairs);
 
+  const previousItem=document.getElementById("previous-item");
+  const nextItem=document.getElementById("next-item");
+  const center=new THREE.Vector3();
+  function neighbours(object){
+    if(!object||!things.clickable.includes(object))return [];
+    return things.clickable.filter(item=>item.parent.parent===object.parent.parent&&
+      item.userData.zone===object.userData.zone&&item.getWorldPosition(center).distanceTo(camera.position)<4.43);
+  }
+  function turnItem(offset){
+    const items=neighbours(aim);
+    if(!items.length)return;
+    const item=items[(items.indexOf(aim)+offset+items.length)%items.length];
+    hoverTarget=null;
+    clearRoute();
+    item.getWorldPosition(center);
+    turnToward={yaw:Math.atan2(x-center.x,z-center.z),pitch:Math.atan2(center.y-eye(),Math.hypot(x-center.x,z-center.z))};
+    page.focus({preventScroll:true});
+  }
+  previousItem.addEventListener("click",()=>turnItem(-1));
+  nextItem.addEventListener("click",()=>turnItem(1));
   function selectTarget(object) {
     if(object===aim)return;
     aim=object;
     interaction.hidden=!object;
     page.classList.toggle("interactive",!!hoverTarget);
     if(!object)return;
+    previousItem.hidden=nextItem.hidden=neighbours(object).length<2;
     document.getElementById("object-title").textContent=object.userData.label;
-    interactButton.textContent=object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":object.userData.kind==="research"?"查看":"取书";
+    interactButton.textContent=object.userData.action||(object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":object.userData.kind==="research"?"查看":"取书");
   }
   function targetAt(nx,ny) {
     point.set(nx,ny);ray.setFromCamera(point,camera);
-    if(upstairs)return null;
     const roomOpen=inside();
-    const allowed=objects.filter(mesh=>mesh.userData.kind==="door" || (roomOpen ? !mesh.userData.outside : mesh.userData.outside));
+    const allowed=objects.filter(({userData:data})=>{
+      if(upstairs)return data.zone==="loft";
+      if(data.zone==="loft")return false;
+      return data.kind==="door"||(roomOpen?!data.outside:data.outside);
+    });
     const hits=ray.intersectObjects(allowed,false);
     return hits.find(hit=>hit.distance<4.45)?.object??null;
   }
@@ -275,14 +351,15 @@ async function start() {
       selectTarget(null);
       return;
     }
-    previousEntry=null;
+    historyStack.length=0;
     showBook(data);
   }
   function showBook(data) {
     currentBook=data;
     bookJacket.hidden=false;
     bookReading.hidden=bookStandalone.hidden=true;
-    bookBack.hidden=!previousEntry;
+    bookBack.hidden=!historyStack.length;
+    bookBack.textContent="返回";
     noteDialog.classList.remove("is-reading");
     noteDialog.classList.toggle("has-art",!!data.image);
     noteDialog.classList.toggle("has-contents",!!data.books.length);
@@ -291,7 +368,7 @@ async function start() {
     document.getElementById("book-meta").textContent=data.meta;
     readBook.hidden=!data.href;
     if(data.href)readBook.href=data.href;
-    readBook.textContent=data.image?"打开研究":data.books.length?"课程目录":"翻开";
+    readBook.textContent=data.id?"详情":data.books.length?"课程目录":"翻开";
     bookArt.hidden=!data.image;
     if(data.image)bookArt.src=data.image;
     else bookArt.removeAttribute("src");
@@ -307,12 +384,30 @@ async function start() {
     else document.getElementById("close-book").focus();
   }
   function readNote(item,link){
-    previousEntry={data:currentBook,title:item.title};
+    historyStack.push({data:currentBook,title:item.title});
     noteDialog.setAttribute("aria-label",item.title);
     const frame=document.createElement("iframe");
-    const params=new URLSearchParams({note:item.note,title:item.title});
+    const params=new URLSearchParams({title:item.title});
+    if(item.note)params.set("note",item.note);
+    if(item.pdf)params.set("work",item.pdf);
     frame.title=item.title;
-    frame.src="world/read.html?v=solstice&"+params;
+    frame.src=item.inline?item.href:"world/read.html?v=keepsakes&"+params;
+    bookBack.textContent="返回";
+    frame.addEventListener("load",()=>{
+      const doc=frame.contentDocument;
+      if(!doc)return;
+      doc.addEventListener("keydown",event=>{if(event.key==="Escape")noteDialog.close();});
+      if(item.inline)doc.addEventListener("click",event=>{
+        const target=event.target.closest("a");
+        if(!target||target.hasAttribute("download")||event.metaKey||event.ctrlKey)return;
+        const url=new URL(target.href);
+        if(url.pathname===location.pathname){
+          event.preventDefault();noteDialog.close();
+        }else if(url.pathname!==doc.location.pathname){
+          event.preventDefault();savePosition();location.assign(url.href);
+        }
+      });
+    });
     bookStandalone.href=link.href;
     bookReading.replaceChildren(frame);
     bookJacket.hidden=false;
@@ -323,9 +418,8 @@ async function start() {
   interactButton.addEventListener("click",()=>use(aim));
   document.getElementById("close-book").addEventListener("click",()=>noteDialog.close());
   bookBack.addEventListener("click",()=>{
-    if(!previousEntry)return;
-    const {data,title}=previousEntry;
-    previousEntry=null;
+    if(!historyStack.length)return;
+    const {data,title}=historyStack.pop();
     bookReading.replaceChildren();
     showBook(data);
     [...dialogEntries.querySelectorAll("a")].find(link=>link.textContent===title)?.focus();
@@ -335,12 +429,12 @@ async function start() {
     if(anchor&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
       const entry=[...dialogEntries.querySelectorAll("a")].indexOf(anchor);
       const item=currentBook?.books[entry];
-      if(item?.note){
+      if(item?.note||item?.pdf||item?.inline){
         event.preventDefault();
         readNote(item,anchor);
       }else if(item?.image){
         event.preventDefault();
-        previousEntry={data:currentBook,title:item.title};
+        historyStack.push({data:currentBook,title:item.title});
         showBook(item);
       }else if(!anchor.hasAttribute("download")){
         savePosition();
@@ -353,7 +447,7 @@ async function start() {
     }
   });
   noteDialog.addEventListener("close",()=>{
-    previousEntry=null;
+    historyStack.length=0;
     bookReading.replaceChildren();
     page.focus({preventScroll:true});
   });
@@ -365,7 +459,12 @@ async function start() {
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
     if(noteDialog.open||pickup||event.metaKey||event.altKey||event.ctrlKey)return;
-    if(controls[event.code] && !event.target.closest("button,a")){
+    if(event.code==="ShiftLeft"||event.code==="ShiftRight"){sprintHeld=true;return;}
+    if(event.code==="Space"&&!event.target.closest("button,a,summary,input")){
+      event.preventDefault();if(!event.repeat)leap();return;
+    }
+    if(controls[event.code] && (!event.target.closest("button,a,summary")||event.code.startsWith("Key"))){
+      page.focus({preventScroll:true});
       event.preventDefault();
       clearRoute();movement.add(controls[event.code]);
       hoverTarget=null;
@@ -375,8 +474,11 @@ async function start() {
       event.preventDefault();use(aim);
     }
   });
-  addEventListener("keyup",event=>movement.delete(controls[event.code]));
-  addEventListener("blur",()=>{movement.clear();clearCameraLook();});
+  addEventListener("keyup",event=>{
+    movement.delete(controls[event.code]);
+    if(event.code==="ShiftLeft"||event.code==="ShiftRight")sprintHeld=event.shiftKey;
+  });
+  addEventListener("blur",()=>{movement.clear();sprintHeld=false;clearCameraLook();});
   for(const button of document.querySelectorAll("[data-move]")){
     const key=button.dataset.move;
     button.addEventListener("pointerdown",event=>{
@@ -423,10 +525,16 @@ async function start() {
 
   function drive(dt){
     if(noteDialog.open||pickup)return;
-    const walkSpeed=3.45;
+    const walkSpeed=sprintHeld||sprintTouch?6.45:3.45;
+    if(turnToward){
+      const step=lowMotion.matches?1:1-Math.exp(-dt*8.5);
+      yaw+=angleDifference(turnToward.yaw,yaw)*step;
+      pitch+=(turnToward.pitch-pitch)*step;
+      if(Math.abs(angleDifference(turnToward.yaw,yaw))+Math.abs(turnToward.pitch-pitch)<.001)turnToward=null;
+    }
     if(route.length){
       const [px,pz]=route[0],dx=px-x,dz=pz-z,distance=Math.hypot(dx,dz);
-      if(distance<.085){
+      if(distance<.015){
         route.shift();
         if(!route.length){onArrival?.();onArrival=null;}
       }else{
@@ -444,7 +552,8 @@ async function start() {
     yaw+=(Number(movement.has("lookLeft"))-Number(movement.has("lookRight")))*dt*1.52;
     const scale=walkSpeed*dt/Math.max(1,Math.hypot(forward,strafe));
     walk((-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*scale,(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*scale);
-    if(forward||strafe||route.length)clock+=dt*11;
+    if(forward||strafe||route.length)clock+=dt*(walkSpeed>4?15:11);
+    jumpHeight=jump.update(dt,eye(),ground.headroom(x,z,upstairs));
   }
   function updateClimate(immediate=false){
     const next=worldTime.read();
@@ -453,7 +562,7 @@ async function start() {
     for(const key of ["daylight","twilight","wind","snow","warmth","bloom","foliage","autumn","elevation"]){
       conditions[key]+=(next[key]-conditions[key])*blend;
     }
-    conditions.season=next.season;
+    conditions.season=next.season;conditions.hour=next.hour;
     conditions.angle+=angleDifference(next.angle,conditions.angle)*blend;
     const {daylight,twilight,angle,elevation}=conditions;
     const solar=Math.max(-.03,elevation);
@@ -488,17 +597,19 @@ async function start() {
     lifted.scale.copy(scale).lerp(liftScale,ease);
     if(progress>=1){
       lifted.removeFromParent();group.visible=true;pickup=null;
-      previousEntry=null;showBook(data);
+      historyStack.length=0;showBook(data);
     }
   }
 
   function frame(now) {
     const dt=Math.min(.28,(now-lastFrame)/1000);lastFrame=now;time+=dt;
-    const steps=Math.max(1,Math.ceil(dt/.055));
+    const steps=Math.max(1,Math.ceil(dt/.022));
     for(let step=0;step<steps;step++)drive(dt/steps);
     height+=(eye()-height)*Math.min(1,dt*13);
     const walking=route.length||movement.has("forward")||movement.has("back");
-    camera.position.set(x,height+(walking&&!lowMotion.matches?Math.sin(clock)*.013:0),z);
+    const bob=walking&&!lowMotion.matches&&!jump.airborne?Math.sin(clock)*.013:0;
+    const cameraHeight=jump.airborne?eye()+jumpHeight:height+bob;
+    camera.position.set(x,Math.min(cameraHeight,Math.max(eye(),ground.headroom(x,z,upstairs))),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
     if(time>=climateUpdate){updateClimate();climateUpdate=time+.12;}
@@ -509,6 +620,7 @@ async function start() {
     cabin.door.rotation.y+=(angle-cabin.door.rotation.y)*Math.min(1,dt*(lowMotion.matches?50:5));
     cabin.lightInterior(!software && !compact && inside());
     cabin.tick(lowMotion.matches?0:time);
+    things.tick(lowMotion.matches?0:time,conditions.hour);
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
     if(!noteDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));

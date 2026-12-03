@@ -1,17 +1,6 @@
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture} from "./materials.mjs?v=timber";
 
-const research = [
-  {label:"引力透镜", href:"projects/lens/", image:"assets/einstein-ring.webp",
-   meta:"星系与爱因斯坦环", books:[{title:"操作模拟器",href:"works/lens/index.html"}]},
-  {label:"Si–LN 时空光子计算", href:"projects/siln/", image:"assets/previews/siln.webp",
-   meta:"硅的空间连接 · 铌酸锂的时域控制", books:[{title:"极点模型与验证脚本",href:"works/siln/pole-jacobian.zip",download:true}]},
-  {label:"金刚石–GaN 异质集成", href:"projects/diamond-gan/", image:"works/diamond-gan/model.webp",
-   meta:"图形化 · 播种 · 生长", books:[{title:"剪滞模型与扫描数据",href:"works/diamond-gan/shear-lag.zip",download:true}]},
-  {label:"纯薄膜铌酸锂光学神经网络", href:"projects/tfln/", image:"assets/previews/tfln.webp",
-   meta:"从单耦合到级联二阶非线性", books:[{title:"单耦合等效性检验源码",href:"works/tfln/coupling-audit.zip",download:true}]}
-];
-
 function drawing(index) {
   return paintedTexture(448,352,(ctx,w,h)=>{
     ctx.fillStyle=["#263644","#b9a985","#363c3e","#b5a88e"][index];
@@ -43,7 +32,8 @@ function drawing(index) {
   });
 }
 
-export function buildDesk(room, material, box, solid) {
+export function buildDesk(room, material, box, solid, works) {
+  const research=["lens","siln","diamond-gan","tfln"].map(id=>works[id]);
   const desk=new THREE.Group();
   desk.position.set(-5.51,.24,-.85);
   room.add(desk);

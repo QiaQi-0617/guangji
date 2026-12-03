@@ -7,22 +7,26 @@
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=solstice">
-  <script type="module" src="world/world.mjs?v=solstice"></script>
+  <link rel="stylesheet" href="world/world.css?v=keepsakes">
+  <script type="module" src="world/world.mjs?v=keepsakes"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
     <div id="world" role="region" aria-label="三维场景" tabindex="0"></div>
     <header class="world-head">
       <a class="world-mark" href="./" aria-label="光迹首页">光迹</a>
-      <nav aria-label="站点"><a href="reading.html">文集</a><a href="works/class-notes/core/">笔记</a><a href="sky.html">星图</a></nav>
+      <nav aria-label="站点">
+        <details id="paths" hidden><summary>寻路</summary><div id="destinations"></div></details>
+        <a href="reading.html">文集</a><a href="works/class-notes/core/">笔记</a><a href="sky.html">星图</a></nav>
     </header>
     <div id="loading" role="status">正在走向湖边…</div>
     <noscript><p class="loading-fallback"><a href="reading.html">翻开文集</a></p></noscript>
     <div id="reticle" aria-hidden="true" hidden></div>
     <aside id="interaction" aria-labelledby="object-title" hidden>
+      <button class="turn-item" type="button" id="previous-item" aria-label="看左边的物件" hidden>‹</button>
       <p id="object-title"></p>
       <button id="use-object" type="button"></button>
+      <button class="turn-item" type="button" id="next-item" aria-label="看右边的物件" hidden>›</button>
     </aside>
     <dialog id="book" aria-label="阅读">
       <header class="book-bar">
@@ -37,18 +41,20 @@
           <a id="read-book" href="works/class-notes/core/">课程目录</a>
         </div>
         <img id="book-art" alt="" hidden>
-        <ul id="book-contents" aria-label="笔记篇目"></ul>
+        <ul id="book-contents" aria-label="内容"></ul>
       </div>
       <div id="book-reading" hidden></div>
     </dialog>
     <footer id="world-controls" hidden>
       <div class="movement" aria-label="行走控制">
+        <button type="button" id="sprint" aria-pressed="false">跑</button>
+        <button type="button" id="jump" aria-label="跳跃">跳</button>
         <button type="button" data-move="forward" aria-label="向前走">↑</button>
         <button type="button" data-move="left" aria-label="向左走">←</button>
         <button type="button" data-move="back" aria-label="向后走">↓</button>
         <button type="button" data-move="right" aria-label="向右走">→</button>
       </div>
-      <p class="controls-hint"><span class="desktop-hint">WASD 行走 · 拖动转身</span><span class="touch-hint">长按方向键行走 · 拖动转身</span></p>
+      <p class="controls-hint"><span class="desktop-hint">WASD 行走 · Shift 疾跑 · 空格跳跃 · 拖动转身</span><span class="touch-hint">拖动转身</span></p>
       <div class="world-actions">
         <details class="climate-control">
           <summary id="weather-title">秋 · 暮色</summary>
