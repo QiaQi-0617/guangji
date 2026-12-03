@@ -1,0 +1,16 @@
+# 光迹的三维世界
+
+首页加载同一个三维场景，镜头可以在坐标中连续移动。文集位于 `reading.html`，它和星图、PDF 阅读器均有独立地址。
+
+- `outside.mjs` 构建湖岸、森林和栈桥。它提供岸线、栈桥表面和望远镜的交互数据。
+- `cabin.mjs` 构建木屋，并登记墙面碰撞范围和可交互物件。书籍的几何和书脊设计在 `books.mjs`。
+- `places.mjs` 保存出生点以及引导行走用的坐标和视线。新地点可以放在同一坐标系中，复用 `world.mjs` 里的相机、行走和拾取。
+- 书架从 `../scripts/core-notebooks.json` 读取课程目录。增加笔记会自动出现在该课程的书里。超过书架容量时，最后一册会提供完整课程目录。新增实物可使用同样的 `label`、`href`、`books` 数据并登记到场景的 `clickable` 集合。
+
+用静态 HTTP 服务器打开仓库根目录。WebGL 不可用时，首页给出文集入口。
+
+## 模型来源
+
+- [Open Spellbook](https://tevy.dev/models/open-spellbook)，tevy，CC0 1.0。木屋窗边使用 v1 LOD1。
+- [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01)，James Ray Cock / Poly Haven，CC0 1.0。门口灯笼使用 1K glTF，纹理缩小到 512 像素。
+- Three.js 0.160.1 与所用加载器遵循 [MIT 许可证](vendor/LICENSE)。

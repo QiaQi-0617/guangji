@@ -1,0 +1,268 @@
+import * as THREE from "./vendor/three.module.js";
+import {paintedTexture, randomSource} from "./materials.mjs";
+import {makeTome} from "./books.mjs";
+import {placeProp} from "./props.mjs";
+
+const brick = new THREE.BoxGeometry(1, 1, 1);
+const fireVertex = `
+  varying vec2 tex;
+  void main(){tex=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+`;
+const fireFragment = `
+  uniform float time;
+  uniform float seed;
+  varying vec2 tex;
+  void main() {
+    vec2 p=tex; float y=p.y;
+    float bend=(sin(y*9.-time*4.+seed)*.075+sin(y*19.+time*6.)*.035)*y;
+    float wide=.27*pow(1.-y,.66)+.026;
+    float edge=1.-smoothstep(wide*.65,wide,abs(p.x-.5+bend));
+    float detail=.64+.36*sin(y*25.+p.x*14.-time*8.+seed)*sin(p.x*11.+time*3.);
+    float tips=1.-smoothstep(.62,.98,y+sin((p.x-.5)*28.-time*6.+seed)*.13);
+    float alpha=edge*tips*(.6+detail*.34)*smoothstep(0.,.08,y);
+    vec3 color=mix(vec3(1.,.065,.007),vec3(1.,.49,.057),max(0.,1.-y*1.4));
+    color=mix(color,vec3(1.,.88,.53),(1.-smoothstep(.03,.19,y))*edge*.75);
+    gl_FragColor=vec4(color,alpha*.70);
+    #include <colorspace_fragment>
+  }
+`;
+
+export function buildCabin(scene, m, solid, courses) {
+  const room = new THREE.Group();
+  scene.add(room);
+  const random=randomSource(248);
+  const clickable = [];
+  function box(parent, mat, w,h,d,x,y,z) {
+    const mesh=new THREE.Mesh(brick,mat);
+    mesh.scale.set(w,h,d);
+    mesh.position.set(x,y,z);
+    mesh.receiveShadow=true;
+    parent.add(mesh);
+    return mesh;
+  }
+  const block=(mat,w,h,d,x,y,z)=>box(room,mat,w,h,d,x,y,z);
+  const h=3.72, halfW=6.45, halfD=5.6, floor=.24;
+  const joist=.24;
+  function xWall(x,zMin,zMax,bottom,top) {
+    const n=Math.ceil((top-bottom)/joist);
+    for(let i=0;i<n;i++){
+      const strip=(top-bottom)/n;
+      block(m.wall,.24,strip-.013,zMax-zMin,x,bottom+strip*(i+.5),(zMin+zMax)/2);
+    }
+  }
+  function zWall(z,xMin,xMax,bottom,top) {
+    const n=Math.ceil((top-bottom)/joist);
+    for(let i=0;i<n;i++){
+      const strip=(top-bottom)/n;
+      block(m.wall,xMax-xMin,strip-.013,.24,(xMin+xMax)/2,bottom+strip*(i+.5),z);
+    }
+  }
+  for(const [left,right,a,b] of [[-halfW,-.94,-5.05,-2.53],[.94,halfW,2.48,4.95]]) {
+    zWall(halfD,left,a,floor,h);
+    zWall(halfD,b,right,floor,h);
+    zWall(halfD,a,b,floor,1.16);
+    zWall(halfD,a,b,2.61,h);
+    const middle=(a+b)/2;
+    for(const x of [a,b,middle])block(m.trim,.11,1.56,.36,x,1.88,halfD);
+    for(const y of [1.17,1.91,2.62])block(m.trim,b-a+.17,.11,.39,middle,y,halfD);
+    block(m.glass,b-a-.08,1.38,.02,middle,1.88,halfD+.015);
+    block(m.shelf,b-a+.21,.09,.54,middle,1.14,halfD);
+  }
+  zWall(halfD,-.94,.94,2.66,h);
+  zWall(-halfD,-halfW,halfW,floor,h);
+  xWall(halfW,-halfD,halfD,floor,h);
+  xWall(-halfW,-halfD,-2.8,floor,h);
+  xWall(-halfW,2.55,halfD,floor,h);
+  xWall(-halfW,-2.8,2.55,floor,.96);
+  xWall(-halfW,-2.8,2.55,2.85,h);
+
+  for (const x of [-halfW,halfW]){
+    for(const z of [-halfD,halfD]) block(m.trim,.31,h,.34,x,h/2,z);
+  }
+  block(m.trim,13.28,.27,11.5,0,.03,0);
+  for(let i=0;i<25;i++) {
+    block(i%5===0?m.wall:m.floor,12.74,.18,.442,0,.15,-5.32+i*.445);
+  }
+  for(const [w,h2,d,y,z] of [[2.75,.16,1.05,.12,6],[2.88,.13,.44,-.004,6.69]]) block(m.trim,w,h2,d,0,y,z);
+
+  const roofAngle=.40, roofSpan=7.84;
+  for(const side of [-1,1]){
+    const roof=block(m.slate,roofSpan,.19,12.75,side*3.55,5.00,0);
+    roof.rotation.z=side*-roofAngle;
+    const snow=block(m.snow,roofSpan*.96,.036,12.40,side*3.54,5.11,0);
+    snow.rotation.z=roof.rotation.z;
+    const lining=block(m.ceiling,roofSpan,.13,11.3,side*3.6,4.88,0);
+    lining.rotation.z=roof.rotation.z;
+  }
+  const gable=new THREE.Shape();
+  gable.moveTo(-6.49,3.69); gable.lineTo(6.49,3.69); gable.lineTo(0,6.46); gable.closePath();
+  const gableMesh=new THREE.ShapeGeometry(gable);
+  gableMesh.computeBoundingBox();
+  const uv=gableMesh.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+6.5)/13,(uv.getY(i)-3.7)/2.8);
+  const gableMat=m.wall.clone();gableMat.side=THREE.DoubleSide;
+  for (const z of [-halfD-.01,halfD+.01]){
+    const mesh=new THREE.Mesh(gableMesh,gableMat);mesh.position.z=z;room.add(mesh);
+  }
+  for(const x of [-.99,.99])block(m.trim,.15,2.51,.32,x,1.42,5.60);
+  block(m.trim,2.14,.19,.34,0,2.69,5.61);
+
+  const door=new THREE.Group();
+  door.position.set(-.88,.26,5.63);
+  room.add(door);
+  const doorMesh=box(door,m.door,1.77,2.31,.115,.88,1.16,0);
+  for(let i=0;i<6;i++) box(door,m.trim,.014,2.23,.014,.16+i*.245,1.16,.060);
+  box(door,m.trim,1.71,.12,.075,.88,.54,.076);
+  box(door,m.trim,1.71,.12,.075,.88,1.92,.076);
+  box(door,m.iron,.13,.11,.09,1.52,1.10,.093);
+  doorMesh.userData={kind:"door",label:"木门"};
+  clickable.push(doorMesh);
+
+  // Window, including the actual outside view through the glass.
+  for(const z of [-2.8,2.55,0]) block(m.trim,.25,1.95,.11,-6.44,1.89,z);
+  for(const y of [1,1.93,2.84]) block(m.trim,.29,.11,5.30,-6.43,y,-.125);
+  block(m.glass,.01,1.78,5.13,-6.44,1.93,-.12);
+  block(m.shelf,.60,.075,5.55,-6.33,.96,-.125);
+  const outerLampGlow=block(m.glow,.19,.36,.22,1.49,2.40,5.90);
+  const lampBase=[2.61,2.18].map(y=>block(m.iron,.30,.072,.32,1.49,y,5.90));
+  placeProp(room,"models/lantern/lantern.gltf",{position:[1.49,2.18,5.9],height:.44,angle:Math.PI/2})
+    .then(()=>{outerLampGlow.visible=false;lampBase.forEach(part=>{part.visible=false;});})
+    .catch(error=>console.info("Optional porch lantern unavailable",error));
+  const lamp=new THREE.PointLight(0xffb973,24,14,2); lamp.position.copy(outerLampGlow.position);lamp.position.z+=.37;room.add(lamp);
+  const doorWash=new THREE.PointLight(0xffa960,22,12,2);doorWash.position.set(-.25,2.58,4.78);room.add(doorWash);
+
+  solid(-6.66,-6.21,-5.75,5.77);solid(6.20,6.66,-5.75,5.77);
+  solid(-6.62,6.62,-5.75,-5.40);
+  solid(-6.62,-.94,5.39,5.80);solid(.94,6.62,5.39,5.80);
+
+  // Stone chimney breast, with an open hearth and timber mantel.
+  block(m.iron,2.94,2.88,.10,-3.48,1.74,-5.43);
+  for(let row=0;row<10;row++){
+    const offset=row%2===0?.15:0;
+    for(let col=0;col<8;col++){
+      const x=-5.18+.47*col+offset;
+      const y=.41+.282*row;
+      if(x > -4.75 && x < -2.05 && y<1.90)continue;
+      const stone=block(m.stone[(row+col)%4],.435+random()*.022,.248+random()*.02,.38+random()*.15,x,y,-4.76-random()*.08);
+      stone.rotation.z=(random()-.5)*.07;
+    }
+  }
+    for(let row=0;row<10;row++){
+    for(let col=0;col<5;col++)block(m.stone[(row+col)%4],.46,.269,.37,-4.49+col*.46,3.21+row*.28,-5.05);
+  }
+  block(m.shelf,4.15,.18,.70,-3.48,2.28,-4.60);
+  block(m.stone[1],3.9,.21,1.38,-3.45,.30,-4.43);
+  block(m.stone[2],3.64,.09,1.27,-3.45,.44,-4.44);
+  solid(-5.40,-1.46,-5.45,-3.72);
+
+  const logGeo=new THREE.CylinderGeometry(.12,.16,1.40,9);
+  for(let i=0;i<7;i++) {
+    const log=new THREE.Mesh(logGeo,i%2===0?m.trim:m.iron);
+    log.rotation.set(Math.PI/2+.23*(i%2),0,(i%3-1)*.53);
+    log.position.set(-3.86+random()*.83,.49+random()*.24,-4.61+random()*.40);
+    room.add(log);
+  }
+  const flameUniforms=[];
+  for(let i=0;i<10;i++){
+    const flameMat=new THREE.ShaderMaterial({
+      vertexShader:fireVertex,fragmentShader:fireFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+      uniforms:{time:{value:0},seed:{value:i*1.13}},blending:THREE.AdditiveBlending
+    });
+    const flame=new THREE.Mesh(new THREE.PlaneGeometry(.83+random()*.36,.72+random()*.67),flameMat);
+    flame.position.set(-4.27+i*.157,.86+random()*.17,-4.59+random()*.17);
+    flame.rotation.y=(i%3-1)*.47;
+    room.add(flame);
+    flameUniforms.push(flameMat.uniforms.time);
+  }
+  const emberPositions=new Float32Array(45*3);
+  const emberOffsets=Array.from({length:45},()=>[random(),random(),random()]);
+  const emberGeo=new THREE.BufferGeometry();
+  emberGeo.setAttribute("position",new THREE.BufferAttribute(emberPositions,3));
+  const embers=new THREE.Points(emberGeo,new THREE.PointsMaterial({color:0xff8b38,size:.038,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));
+  embers.frustumCulled=false;
+  room.add(embers);
+  const fireLight=new THREE.PointLight(0xffa65f,58,18,2);
+  fireLight.position.set(-3.42,1.20,-3.62);room.add(fireLight);
+  const shelfLight=new THREE.PointLight(0xffd4a0,15,9,2);
+  shelfLight.position.set(3.34,2.42,-3.45);room.add(shelfLight);
+  const windowLight=new THREE.PointLight(0x8eafd8,31,12,2);
+  windowLight.position.set(-5.85,2.2,.02);room.add(windowLight);
+
+  // Books have volume, readable spine textures and their own destinations.
+  block(m.trim,5.13,3.09,.14,3.39,1.85,-5.25);
+  for (const x of [.82,5.95])block(m.shelf,.18,3.14,.82,x,1.80,-4.94);
+  for(const y of [.42,1.13,1.97,2.84,3.39])block(m.shelf,5.26,.12,.85,3.39,y,-4.94);
+  const bookTones=["#694137","#324955","#725f3b","#4d4d58","#4f594a","#623e4e","#7a5142"];
+  const levels=[2.03,1.19,.48];
+  const visibleCourses=courses.length<=21?courses:[...courses.slice(0,20),{
+    title:"更多课堂笔记",href:"works/class-notes/core/",meta:`${courses.length} 门课`,books:[]
+  }];
+  visibleCourses.forEach((course,index)=>{
+    const row=Math.floor(index/7);
+    const col=index%7;
+    const x=1.28+col*.69;
+    const {group,spine,height}=makeTome(course,index);
+    const scale=row===2?.84:1;
+    group.scale.setScalar(scale);
+    group.position.set(x,levels[row]+height*scale/2,-4.68+random()*.055);
+    group.rotation.y=(random()-.5)*.12;
+    group.userData.shelfZ=group.position.z;
+    room.add(group);
+    clickable.push(spine);
+  });
+  if(courses.length<=14){
+    // A few unmarked volumes fill the lower shelf.
+    for(let i=0;i<16;i++){
+      const height=.28+random()*.24;
+      const cover=new THREE.MeshStandardMaterial({color:bookTones[(i+4)%7],roughness:.85});
+      const book=block(cover,.15+random()*.13,height,.52,1.16+i*.28,.49+height/2,-4.76);
+      book.rotation.z=(random()-.5)*.075;
+    }
+  }
+  solid(.68,6.16,-5.45,-4.28);
+
+  const woven=paintedTexture(256,360,(ctx,w,ht)=>{
+    ctx.fillStyle="#8b5950";ctx.fillRect(0,0,w,ht);
+    const rng=randomSource(125);
+    for(let i=0;i<ht;i++){
+      ctx.strokeStyle=rng()>.43?"#c5a1803b":"#2b29314f";
+      ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke();
+    }
+    for(const offset of [8,13,22]){
+      ctx.strokeStyle=offset===13?"#dfc5a38c":"#51383f";
+      ctx.lineWidth=2;ctx.strokeRect(offset,offset,w-offset*2,ht-offset*2);
+    }
+    ctx.strokeStyle="#ddbea686";ctx.lineWidth=2;
+    for(let y=55;y<ht-30;y+=46)for(let x=43;x<w-23;x+=34){
+      ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+7,y);ctx.lineTo(x,y+8);ctx.lineTo(x-7,y);ctx.closePath();ctx.stroke();
+    }
+  });
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(4.65,5.15),new THREE.MeshStandardMaterial({map:woven,roughness:1}));
+  rug.rotateX(-Math.PI/2);rug.position.set(-1.31,.246,-.15);room.add(rug);
+
+  // Window bench and a small volume leading back to the complete anthology.
+  block(m.shelf,1.03,.14,2.89,-5.47,.94,2.55);
+  for(const x of [-5.85,-5.13]) for(const z of [1.40,3.71]) block(m.trim,.13,.68,.13,x,.53,z);
+  const anthology=block(m.door,.61,.09,.86,-5.26,1.06,2.38);
+  anthology.rotation.y=.21;
+  anthology.userData={kind:"book",label:"光迹 · 文集",href:"reading.html",meta:"实验、研究与手记",books:[]};
+  placeProp(room,"models/open-spellbook.glb",{position:[-5.25,1.010,2.38],height:.78,angle:.22,fitAxis:"x"})
+    .then(()=>{anthology.material=new THREE.MeshBasicMaterial({visible:false});})
+    .catch(error=>console.info("Optional open tome unavailable",error));
+  clickable.push(anthology);
+  solid(-5.99,-4.93,1.10,4.03);
+
+  function tick(time) {
+    flameUniforms.forEach(uniform=>{uniform.value=time;});
+    fireLight.intensity=55+7*Math.sin(time*13)+5*Math.sin(time*23.4)+6*Math.sin(time*4.3);
+    doorWash.intensity=20+1.9*Math.sin(time*6.3);
+    emberOffsets.forEach(([a,b,c],index)=>{
+      const ride=(time*(.21+b*.32)+c)%1;
+      emberPositions[index*3]=-4.18+a*1.55+ride*.26*Math.sin(time*2.4+index);
+      emberPositions[index*3+1]=.55+ride*1.78;
+      emberPositions[index*3+2]=-4.52+b*.54+ride*.24;
+    });
+    emberGeo.attributes.position.needsUpdate=true;
+  }
+  return {door,clickable,tick};
+}

@@ -2,107 +2,45 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="光迹 · 曾洽的实验、研究与课堂手记。">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="光迹 · 湖边木屋，曾洽的手记与作品。">
   <meta name="theme-color" content="#0b1422">
-  <title>光迹 · 曾洽</title>
-  <link rel="stylesheet" href="./home.css?v=turn-page">
-  <script src="./home.js?v=turn-page" defer></script>
+  <title>光迹 · 湖边木屋</title>
+  <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
+  <link rel="stylesheet" href="world/world.css?v=shore">
+  <script type="module" src="world/world.mjs?v=shore"></script>
 </head>
 <body>
-  <a class="skip" href="#reading">跳到选读</a>
-  <main>
-  <div class="opening" id="top">
-    <picture class="opening-image" aria-hidden="true">
-      <source media="(max-width: 620px)" srcset="assets/first-light-mobile.webp">
-      <img src="assets/first-light.webp" alt="" width="1536" height="1024" fetchpriority="high">
-    </picture>
-    <header class="site-top page-width">
-      <a class="signature" href="./" aria-label="光迹首页">曾洽</a>
-      <nav aria-label="浏览">
-        <a href="#archive" data-turn>目录</a>
-        <a href="works/class-notes/core/">课堂笔记</a>
-        <a href="sky.html">星图</a>
-      </nav>
+  <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
+    <div id="world" role="region" aria-label="三维场景" tabindex="0"></div>
+    <header class="world-head">
+      <a class="world-mark" href="./" aria-label="光迹首页">光迹</a>
+      <nav aria-label="站点"><a href="reading.html">文集</a><a href="works/class-notes/core/">笔记</a><a href="sky.html">星图</a></nav>
     </header>
-    <section class="page-width cover" aria-labelledby="title">
-      <div class="cover-text">
-        <h1 id="title" tabindex="-1">光迹</h1>
-        <p>光从远处来，<br>也从纸上来。</p>
+    <div id="loading" role="status">正在走向湖边…</div>
+    <noscript><p class="loading-fallback"><a href="reading.html">翻开文集</a></p></noscript>
+    <div id="reticle" aria-hidden="true" hidden></div>
+    <aside id="interaction" aria-labelledby="object-title" hidden>
+      <p id="object-title"></p>
+      <button id="use-object" type="button"></button>
+    </aside>
+    <dialog id="book" aria-labelledby="book-title">
+      <button id="close-book" type="button" aria-label="收回书本">×</button>
+      <h1 id="book-title"></h1>
+      <p id="book-meta"></p>
+      <ul id="book-contents" aria-label="笔记篇目"></ul>
+      <a id="read-book" href="works/class-notes/core/">翻阅笔记</a>
+    </dialog>
+    <footer id="world-controls" hidden>
+      <div class="movement" aria-label="行走控制">
+        <button type="button" data-move="forward" aria-label="向前走">↑</button>
+        <button type="button" data-move="left" aria-label="向左走">←</button>
+        <button type="button" data-move="back" aria-label="向后走">↓</button>
+        <button type="button" data-move="right" aria-label="向右走">→</button>
       </div>
-      <a class="begin" href="#reading" data-turn>翻开</a>
-    </section>
-  </div>
-
-  <section class="reading page-width" id="reading" aria-labelledby="reading-title">
-    <div class="section-heading">
-      <h2 id="reading-title" tabindex="-1">选读</h2>
-      <a href="#archive" data-turn>全部篇目</a>
-    </div>
-    <div class="reading-grid">
-      <article class="entry entry-lens">
-        <a href="projects/lens/">
-          <figure><img src="assets/einstein-ring.webp" alt="光线弯成环形的引力透镜示意图" width="1672" height="941"></figure>
-          <h3>引力透镜</h3>
-          <p>光在星系附近转弯。</p>
-        </a>
-      </article>
-      <article class="entry entry-notes">
-        <a href="works/class-notes/core/">
-          <figure><img src="works/class-notes/core/relativity.webp" alt="广义相对论笔记手写页"></figure>
-          <h3>课堂笔记</h3>
-          <p>13 门课的手写推导与复习稿。</p>
-        </a>
-      </article>
-      <article class="entry entry-photonics">
-        <a href="projects/siln/">
-          <h3>Si–LN 时空光子计算</h3>
-          <p>让光在芯片上分路，也随时间改变。</p>
-        </a>
-      </article>
-    </div>
-  </section>
-
-  <section class="archive page-width" id="archive" aria-labelledby="archive-title">
-    <div class="section-heading"><h2 id="archive-title" tabindex="-1">目录</h2></div>
-    <div class="archive-columns">
-      <!-- contents:start -->
-      <section><h3>物理与仿真</h3><ul>
-        <li><a href="projects/lens/" data-work="lens">宇宙引力透镜观测站</a></li>
-        <li><a href="projects/convection/" data-work="convection">非线性热对流斑图</a></li>
-        <li><a href="projects/electro-optic/" data-work="electro-optic">晶体电光效应实验</a></li>
-        <li><a href="projects/beta/" data-work="beta">β 粒子相对论模拟</a></li>
-        <li><a href="projects/tem/" data-work="tem">TEM OneView 标定</a></li>
-        <li><a href="projects/optical-pumping/" data-work="optical-pumping">光泵浦磁共振实验</a></li>
-      </ul></section>
-      <section><h3>研究</h3><ul>
-        <li><a href="projects/siln/" data-work="siln">Si–LN 时空光子计算</a></li>
-        <li><a href="projects/diamond-gan/" data-work="diamond-gan">金刚石–GaN 异质集成</a></li>
-        <li><a href="projects/tfln/" data-work="tfln">纯薄膜铌酸锂光学神经网络</a></li>
-      </ul></section>
-      <section><h3>工具</h3><ul>
-        <li><a href="projects/papers/" data-work="papers">Aurora Papers 论文阅读器</a></li>
-        <li><a href="projects/qingli/" data-work="qingli">青历</a></li>
-        <li><a href="projects/attention/" data-work="attention">ADHD 执行支持小程序</a></li>
-        <li><a href="projects/home-menu/" data-work="home-menu">家庭点菜网站</a></li>
-        <li><a href="projects/latex-preview/" data-work="latex-preview">LaTeX 实时预览插件</a></li>
-        <li><a href="projects/vscode/" data-work="vscode">VS Code 个人环境配置</a></li>
-      </ul></section>
-      <section><h3>讲义与手记</h3><ul>
-        <li><a href="projects/pku-report/" data-work="pku-report">北大物理实验报告模板</a></li>
-        <li><a href="projects/quantum/" data-work="quantum">量子力学一学期讲义</a></li>
-        <li><a href="projects/lithography/" data-work="lithography">光刻机发展调研</a></li>
-        <li><a href="projects/slides/" data-work="slides">Slide Maker 演示文稿工作流</a></li>
-        <li><a href="projects/functions/" data-work="functions">清北强基数学 · 函数与方程</a></li>
-        <li><a href="projects/literature-search/" data-work="literature-search">常用科技文献检索方法</a></li>
-        <li><a href="projects/class-notes/" data-work="class-notes">课堂笔记</a></li>
-      </ul></section>
-      <!-- contents:end -->
-    </div>
-  </section>
-
+      <p class="controls-hint"><span class="desktop-hint">WASD 行走 · 拖动转身</span><span class="touch-hint">长按方向键行走 · 拖动转身</span></p>
+      <button id="guide" type="button">走到门口</button>
+    </footer>
   </main>
-  <footer class="site-foot page-width"><span>曾洽</span><a href="#top" data-turn>回到开篇</a></footer>
-  <div class="reading-fold" aria-hidden="true" hidden></div>
 </body>
 </html>

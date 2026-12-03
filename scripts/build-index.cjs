@@ -10,7 +10,7 @@ const contents = categories.map((category, index) => {
   return `      <section><h3>${label}</h3><ul>\n        ${entries.join("\n        ")}\n      </ul></section>`;
 }).join("\n");
 
-const file = path.resolve(__dirname, "../index.html");
+const file = path.resolve(__dirname, "../reading.html");
 const html = fs.readFileSync(file, "utf8");
 const marker = /<!-- contents:start -->[\s\S]*?<!-- contents:end -->/;
 if (!marker.test(html)) throw new Error("Missing contents markers");
