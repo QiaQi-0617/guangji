@@ -120,11 +120,11 @@ function renderPage(project) {
 </head>
 <body>
   <div class="deep-sky" aria-hidden="true"><canvas class="sky-particles"></canvas></div>
-  <a class="skip" href="#project">跳到项目正文</a>
+  <a class="skip" href="#project">跳到正文</a>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="../../" aria-label="光迹首页"><span class="orbit-mark" aria-hidden="true"></span><span>光迹</span></a>
-      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">项目星图</a><a href="../../notes/">学习手记</a></nav>
+      <nav class="section-nav" aria-label="主导航"><a href="../../#archive">目录</a><a href="../../works/class-notes/core/">课堂笔记</a></nav>
     </div>
   </header>
   <main id="project" class="project-sheet">
@@ -139,20 +139,20 @@ function renderPage(project) {
     </header>
     <div class="project-details">
       <details>
-        <summary>作品文件</summary>
+        <summary>原文与资料</summary>
         <ul class="asset-list">
 ${renderAssets(project)}
         </ul>
       </details>
       <details>
-        <summary>项目框架</summary>
+        <summary>脉络</summary>
         <p class="project-summary">${summary}</p>
         <ul class="framework">${materials}</ul>
         <p class="reuse">${escapeHtml(project.reuse)}</p>
 ${renderCase(cases[project.id])}
       </details>
     </div>
-    <nav class="next-work" aria-label="同类作品"><a href="../../">返回星图</a><a href="../${next.id}/"><small>下一件</small>${escapeHtml(next.title)}</a></nav>
+    <nav class="next-work" aria-label="同类作品"><a href="../../#archive">返回目录</a><a href="../${next.id}/"><small>下一件</small>${escapeHtml(next.title)}</a></nav>
   </main>
 </body>
 </html>

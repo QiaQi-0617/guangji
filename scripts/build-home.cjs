@@ -17,7 +17,7 @@ const preview = require("./work-preview.cjs");
 
 function detail(project) {
   const media = preview(project, files[project.id]);
-  return `<template id="detail-${project.id}">${media}<div class="detail-links"><a href="projects/${project.id}/">进入项目</a></div></template>`;
+  return `<template id="detail-${project.id}">${media}<div class="detail-links"><a href="projects/${project.id}/">阅读全文</a></div></template>`;
 }
 
 const groups = categories.map((category, index) => {
@@ -31,7 +31,7 @@ const groups = categories.map((category, index) => {
   return `<section class="constellation c${index}" data-category="${esc(category)}" aria-labelledby="cat-${index}"><h2 id="cat-${index}"><span class="category-dot" aria-hidden="true"></span>${esc(category)}</h2><div class="chart">${anchors}</div>${group.map(detail).join("\n")}</section>`;
 });
 
-const indexFile = path.join(__dirname, "..", "index.html");
+const indexFile = path.join(__dirname, "..", "sky.html");
 const legend = ["全部",...categories].map((label, i) =>
   `<button type="button" class="legend-key${i ? " c" + (i-1) : ""}" data-filter="${i ? esc(label) : ""}" aria-pressed="${!i}">${i ? '<i aria-hidden="true"></i>' : ""}${esc(label)}</button>`).join("");
 const html = fs.readFileSync(indexFile, "utf8")
