@@ -47,11 +47,15 @@ async function coursesForShelf() {
 
 async function start() {
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1,innerWidth<700?1.35:1.7));
+  const gl=renderer.getContext();
+  const debug=gl.getExtension("WEBGL_debug_renderer_info");
+  const software=debug ? /SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : false;
+  const compact=matchMedia("(pointer:coarse)").matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1,software?1:compact?1.25:1.7));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.22;
-  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.enabled=!software;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   page.append(renderer.domElement);
   const canvas=renderer.domElement;
@@ -65,8 +69,9 @@ async function start() {
   scene.add(new THREE.AmbientLight(0x677789,.18));
   const moon=new THREE.DirectionalLight(0xa8c1e9,1.02);
   moon.position.set(-19,21,15);
-  moon.castShadow=true;
-  moon.shadow.mapSize.set(1024,1024);
+  moon.castShadow=!software;
+  const mapSize=compact?512:1024;
+  moon.shadow.mapSize.set(mapSize,mapSize);
   Object.assign(moon.shadow.camera,{left:-22,right:24,top:18,bottom:-20,near:1,far:64});
   moon.shadow.bias=-.0002;
   moon.shadow.normalBias=.028;
@@ -317,7 +322,7 @@ async function start() {
     const doorStill=Math.abs(angle-cabin.door.rotation.y)<.015;
     if(doorStill!==doorAtRest){doorAtRest=doorStill;moon.shadow.needsUpdate=true;}
     cabin.door.rotation.y+=(angle-cabin.door.rotation.y)*Math.min(1,dt*(lowMotion.matches?50:5));
-    cabin.lightInterior(inside());
+    cabin.lightInterior(!software && !compact && inside());
     cabin.tick(lowMotion.matches?0:time);
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
