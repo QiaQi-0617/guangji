@@ -1,12 +1,12 @@
 import * as THREE from "./vendor/three.module.js";
 import {worldMaterials} from "./materials.mjs?v=timber";
-import {buildOutside} from "./outside.mjs?v=seasons";
-import {buildCabin} from "./cabin.mjs?v=seasons";
-import {places} from "./places.mjs?v=seasons";
+import {buildOutside} from "./outside.mjs?v=solstice";
+import {buildCabin} from "./cabin.mjs?v=solstice";
+import {places} from "./places.mjs?v=solstice";
 
-import {loftFloor,loftLanding,loftLevel,loftWalk,stairBase} from "./loft.mjs?v=seasons";
+import {loftFloor,loftLanding,loftLevel,loftWalk,stairBase} from "./loft.mjs?v=solstice";
 
-import {worldClock} from "./climate.mjs?v=seasons";
+import {worldClock} from "./climate.mjs?v=solstice";
 
 const page = document.getElementById("world");
 const status = document.getElementById("loading");
@@ -219,9 +219,10 @@ async function start() {
       onArrival=()=>face(-1.45,1.91,-2.76);
     }else{
       const stop=[2.44,3.36];
-      route=z>4.68?[stairBase,loftLanding]:[stop,[2.55,4.80],stairBase,loftLanding];
-      onArrival=()=>face(3.12,4.53,5.61);
-      if(z>1.05&&x>3.48&&x<4.67)route=[loftLanding];
+      const balcony=[2.25,-.62];
+      route=z>4.68?[stairBase,loftLanding,balcony]:[stop,[2.55,4.80],stairBase,loftLanding,balcony];
+      onArrival=()=>face(-4.43,1.97,-2.30);
+      if(z>1.05&&x>3.48&&x<4.67)route=[loftLanding,balcony];
     }
   }
   stairsGuide.addEventListener("click",takeStairs);
@@ -311,7 +312,7 @@ async function start() {
     const frame=document.createElement("iframe");
     const params=new URLSearchParams({note:item.note,title:item.title});
     frame.title=item.title;
-    frame.src="world/read.html?v=seasons&"+params;
+    frame.src="world/read.html?v=solstice&"+params;
     bookStandalone.href=link.href;
     bookReading.replaceChildren(frame);
     bookJacket.hidden=false;

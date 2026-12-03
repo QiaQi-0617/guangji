@@ -1,5 +1,5 @@
-import {buildLoft} from "./loft.mjs?v=seasons";
-import {buildDesk} from "./desk.mjs?v=seasons";
+import {buildLoft} from "./loft.mjs?v=solstice";
+import {buildDesk} from "./desk.mjs?v=solstice";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";

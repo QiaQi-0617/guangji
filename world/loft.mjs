@@ -88,6 +88,13 @@ export function buildLoft(room,m,box){
   const rug=new THREE.Mesh(new THREE.PlaneGeometry(1.38,2.26),new THREE.MeshStandardMaterial({color:0x59615e,roughness:1}));
   rug.rotateX(-Math.PI/2);rug.position.set(2.48,landing+.008,-1.55);
   room.add(rug);
-  const light=new THREE.PointLight(0xffd5ae,9.3,7.8,2);
-  light.position.set(2.62,4.49,-1.97);room.add(light);
+  const standX=1.29,standZ=-3.38;
+  box(room,m.iron,.22,.06,.22,standX,3.65,standZ);
+  box(room,m.glow,.103,.16,.103,standX,3.76,standZ);
+  box(room,m.iron,.19,.047,.19,standX,3.864,standZ);
+  for(const x of [-.075,.075])for(const z of [-.075,.075]){
+    box(room,m.iron,.021,.21,.021,standX+x,3.754,standZ+z);
+  }
+  const light=new THREE.PointLight(0xffd1a0,8.6,7.0,2);
+  light.position.set(standX+.08,3.91,standZ+.06);room.add(light);
 }

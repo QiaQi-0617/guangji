@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
-import {buildBankTrees} from "./trees.mjs?v=seasons";
+import {buildBankTrees} from "./trees.mjs?v=solstice";
 
 const skyVertex = `
   varying vec3 direction;

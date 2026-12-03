@@ -37,11 +37,12 @@ export function buildBankTrees(scene, heightAt, solid) {
   }
   const trees=[
     [-7.78,15.25,4.9],[-8.25,27.0,4.3],[-5.8,33.3,4.1],
-    [5.2,12.4,5.6],[8.1,15.3,6.0],[-8.12,-1.9,4.8],
-    [-7.81,-5.2,4.3],[8.6,-9.7,5.15],[10.5,-12.9,6.2]
+    [5.2,12.4,5.6],[8.1,15.3,6.0],[-9.72,-1.9,4.8],
+    [-9.62,-5.2,4.3],[8.6,-9.7,5.15],[10.5,-12.9,6.2]
   ];
   trees.forEach(([x,z,h],index)=>{
     const base=new THREE.Vector3(x,heightAt(x,z),z);
+    const byWindow=x<0&&z>-6.3&&z<6.3;
     const drift=new THREE.Vector3((random()-.5)*1.1,0,(random()-.5)*.8);
     const at=(f)=>base.clone().addScaledVector(drift,f*f).add(new THREE.Vector3(0,h*f,0));
     for(let k=0;k<8;k++)twig(at(k/8),at((k+1)/8),h*(.046-.0059*k));
@@ -62,6 +63,7 @@ export function buildBankTrees(scene, heightAt, solid) {
       const start=at(f);
       const elbow=start.clone().add(new THREE.Vector3(Math.cos(angle)*reach*.63,reach*.27,Math.sin(angle)*reach*.63));
       const tip=elbow.clone().add(new THREE.Vector3(Math.cos(angle+.2)*reach*.47,reach*.39,Math.sin(angle+.2)*reach*.47));
+      if(byWindow&&tip.x> -7.05)continue;
       const bend=start.clone().lerp(elbow,.50).add(new THREE.Vector3(0,-reach*.07,0));
       twig(start,bend,h*(1-f)*.040);
       twig(bend,elbow,h*(1-f)*.031);
@@ -72,6 +74,7 @@ export function buildBankTrees(scene, heightAt, solid) {
         const direction=angle+side*(.6+random()*.8);
         const length=reach*(.32+random()*.36);
         const end=fork.clone().add(new THREE.Vector3(Math.cos(direction)*length,length*(.28+random()*.5),Math.sin(direction)*length));
+        if(byWindow&&end.x> -7.05)continue;
         twig(fork,end,h*(1-f)*.009);
         for(let fan=0;fan<3;fan++){
           const place=end.clone().lerp(fork,fan*.16);
