@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=timber">
-  <script type="module" src="world/world.mjs?v=timber2"></script>
+  <link rel="stylesheet" href="world/world.css?v=seasons">
+  <script type="module" src="world/world.mjs?v=seasons"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
@@ -24,12 +24,22 @@
       <p id="object-title"></p>
       <button id="use-object" type="button"></button>
     </aside>
-    <dialog id="book" aria-labelledby="book-title">
-      <button id="close-book" type="button" aria-label="收回书本">×</button>
-      <h1 id="book-title"></h1>
-      <p id="book-meta"></p>
-      <ul id="book-contents" aria-label="笔记篇目"></ul>
-      <a id="read-book" href="works/class-notes/core/">翻阅笔记</a>
+    <dialog id="book" aria-label="阅读">
+      <header class="book-bar">
+        <button id="book-back" type="button" hidden>返回篇目</button>
+        <a id="book-standalone" href="#" hidden>独立阅读</a>
+        <button id="close-book" type="button" aria-label="收回书本">合上</button>
+      </header>
+      <div id="book-jacket">
+        <div class="book-title-page">
+          <h1 id="book-title"></h1>
+          <p id="book-meta"></p>
+          <a id="read-book" href="works/class-notes/core/">课程目录</a>
+        </div>
+        <img id="book-art" alt="" hidden>
+        <ul id="book-contents" aria-label="笔记篇目"></ul>
+      </div>
+      <div id="book-reading" hidden></div>
     </dialog>
     <footer id="world-controls" hidden>
       <div class="movement" aria-label="行走控制">
@@ -39,7 +49,19 @@
         <button type="button" data-move="right" aria-label="向右走">→</button>
       </div>
       <p class="controls-hint"><span class="desktop-hint">WASD 行走 · 拖动转身</span><span class="touch-hint">长按方向键行走 · 拖动转身</span></p>
-      <button id="guide" type="button">走到门口</button>
+      <div class="world-actions">
+        <details class="climate-control">
+          <summary id="weather-title">秋 · 暮色</summary>
+          <div class="climate-options">
+            <div role="group" aria-label="时辰与季节">
+              <button type="button" data-hour="6">春晨</button><button type="button" data-hour="12">夏昼</button>
+              <button type="button" data-hour="18">秋暮</button><button type="button" data-hour="0">冬夜</button>
+            </div>
+          </div>
+        </details>
+        <button id="stairs-guide" type="button" hidden>上楼</button>
+        <button id="guide" type="button">走到门口</button>
+      </div>
     </footer>
   </main>
 </body>

@@ -1,3 +1,5 @@
+import {buildLoft} from "./loft.mjs?v=seasons";
+import {buildDesk} from "./desk.mjs?v=seasons";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
@@ -91,6 +93,7 @@ export function buildCabin(scene, m, solid, courses) {
   block(m.floor,12.74,.18,11.02,0,.15,0);
   for(const [w,h2,d,y,z] of [[2.75,.16,1.05,.12,6],[2.88,.13,.44,-.004,6.69]]) block(m.trim,w,h2,d,0,y,z);
 
+  const roofSnow=[];
   const roofAngle=.40, roofSpan=7.84;
   for(const side of [-1,1]){
     const roof=block(m.slate,roofSpan,.19,12.75,side*3.55,5.00,0);
@@ -107,20 +110,33 @@ export function buildCabin(scene, m, solid, courses) {
     for(const [z,width] of [[-4.26,2.7],[.10,4.3],[4.77,1.9]]) {
       const snow=block(m.snow,.80+random()*.32,.035,width,side*6.48,3.88,z);
       snow.rotation.z=roof.rotation.z;
+      roofSnow.push(snow);
     }
     const lining=block(m.ceiling,roofSpan,.13,11.3,side*3.6,4.88,0);
     lining.rotation.z=roof.rotation.z;
   }
   const gable=new THREE.Shape();
   gable.moveTo(-6.49,3.69); gable.lineTo(6.49,3.69); gable.lineTo(0,6.46); gable.closePath();
-  const gableMesh=new THREE.ShapeGeometry(gable);
-  gableMesh.computeBoundingBox();
-  const uv=gableMesh.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.2,uv.getY(i)/2.2);
   const gableMat=m.wall.clone();gableMat.side=THREE.DoubleSide;
-  for (const z of [-halfD-.01,halfD+.01]){
-    const mesh=new THREE.Mesh(gableMesh,gableMat);mesh.position.z=z;mesh.receiveShadow=true;mesh.castShadow=true;room.add(mesh);
+  for(const z of [-halfD-.01,halfD+.01]){
+    const front=z>0;
+    if(front){
+      const opening=new THREE.Path();
+      opening.absarc(3.12,4.53,.414,0,Math.PI*2,true);
+      gable.holes.push(opening);
+    }
+    const geometry=new THREE.ShapeGeometry(gable,24);
+    const uv=geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.2,uv.getY(i)/2.2);
+    const mesh=new THREE.Mesh(geometry,gableMat);
+    mesh.position.z=z;mesh.receiveShadow=true;mesh.castShadow=true;room.add(mesh);
   }
+  const bullseye=new THREE.Mesh(new THREE.TorusGeometry(.422,.061,12,52),m.trim);
+  bullseye.position.set(3.12,4.53,halfD+.045);room.add(bullseye);
+  const pane=new THREE.Mesh(new THREE.CircleGeometry(.404,40),m.glass);
+  pane.position.copy(bullseye.position);room.add(pane);
+  block(m.trim,.76,.038,.11,3.12,4.53,halfD+.042);
+  block(m.trim,.037,.76,.11,3.12,4.53,halfD+.042);
   for(const x of [-.99,.99])block(m.trim,.15,2.51,.32,x,1.42,5.60);
   block(m.trim,2.14,.19,.34,0,2.69,5.61);
 
@@ -176,6 +192,33 @@ export function buildCabin(scene, m, solid, courses) {
   block(m.stone[1],3.9,.21,1.38,-3.45,.30,-4.43);
   block(m.stone[2],3.64,.09,1.27,-3.45,.44,-4.44);
   solid(-5.40,-1.46,-5.45,-3.72);
+
+  // The stone flue continues through the roof to an open, capped chimney.
+  const chimneyX=-3.48, chimneyZ=-4.90;
+  const chimneyStone=m.stone[2];
+  block(chimneyStone,1.10,2.42,.90,chimneyX,5.99,chimneyZ);
+  for(let row=0;row<9;row++){
+    const y=5.04+row*.254;
+    for(const side of [-1,1]){
+      for(let column=0;column<3;column++){
+        const stagger=row%2===0?0:(column===1?.075:-.037);
+        const x=chimneyX+(column-1)*.344+stagger;
+        block(m.stone[(row+column+1)%4],.328,.232,.188,x,y,chimneyZ+side*.44);
+      }
+      for(let column=0;column<2;column++){
+        const z=chimneyZ+(column-.5)*.373+.018*(row%2);
+        block(m.stone[(row+column+2)%4],.18,.234,.36,chimneyX+side*.52,y,z);
+      }
+    }
+  }
+  block(m.iron,1.30,.13,1.12,chimneyX,7.27,chimneyZ);
+  for(const x of [chimneyX-.46,chimneyX+.46])
+    block(m.stone[1],.20,.27,1.04,x,7.45,chimneyZ);
+  for(const z of [chimneyZ-.40,chimneyZ+.40])
+    block(m.stone[1],.79,.27,.21,chimneyX,7.45,z);
+  const cap=block(m.snow,1.38,.034,1.16,chimneyX,7.35,chimneyZ);
+  roofSnow.push(cap);
+  buildLoft(room,m,box);
 
   const logGeo=new THREE.CylinderGeometry(.12,.16,1.40,9);
   for(let i=0;i<7;i++) {
@@ -286,14 +329,14 @@ export function buildCabin(scene, m, solid, courses) {
   placeProp(room,"models/open-spellbook.glb",{position:[-5.25,1.010,2.38],height:.78,angle:.22,fitAxis:"x"})
     .then(()=>{anthology.material=new THREE.MeshBasicMaterial({visible:false});})
     .catch(error=>console.info("Optional open tome unavailable",error));
-  clickable.push(anthology);
+  clickable.push(anthology,...buildDesk(room,m,box,solid));
   solid(-5.99,-4.93,1.10,4.03);
 
   function tick(time) {
     flameUniforms.forEach(uniform=>{uniform.value=time;});
     chimneySmoke.forEach((puff,i)=>{
       const age=(time*.19+i/9)%1;
-      puff.position.set(-3.48-age*4.3,6.02+age*3.25,-5.04+age*.75);
+      puff.position.set(chimneyX-age*3.9,7.61+age*3.4,chimneyZ+age*.65);
       puff.scale.setScalar(.41+age*2.4);
       puff.material.opacity=Math.sin(Math.PI*age)*.15;
       puff.material.rotation=age*.4;
@@ -313,5 +356,12 @@ export function buildCabin(scene, m, solid, courses) {
     fireLight.castShadow=enabled;
     if(enabled)fireLight.shadow.needsUpdate=true;
   }
-  return {door,clickable,tick,lightInterior};
+  function updateClimate({snow,daylight,twilight}){
+    for(const patch of roofSnow){patch.visible=snow>.08;patch.scale.x=.45+.55*snow;}
+    windowLight.intensity=15+daylight*34;
+    windowLight.color.set(0x849dce).lerp(warmWindow,daylight*.75+twilight*.14);
+    lamp.intensity=26-daylight*18;
+  }
+  const warmWindow=new THREE.Color(0xffd6ac);
+  return {door,clickable,tick,lightInterior,updateClimate};
 }

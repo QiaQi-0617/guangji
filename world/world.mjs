@@ -1,15 +1,27 @@
 import * as THREE from "./vendor/three.module.js";
 import {worldMaterials} from "./materials.mjs?v=timber";
-import {buildOutside} from "./outside.mjs?v=timber";
-import {buildCabin} from "./cabin.mjs?v=timber";
-import {places} from "./places.mjs";
+import {buildOutside} from "./outside.mjs?v=seasons";
+import {buildCabin} from "./cabin.mjs?v=seasons";
+import {places} from "./places.mjs?v=seasons";
+
+import {loftFloor,loftLanding,loftLevel,loftWalk,stairBase} from "./loft.mjs?v=seasons";
+
+import {worldClock} from "./climate.mjs?v=seasons";
 
 const page = document.getElementById("world");
 const status = document.getElementById("loading");
 const worldControls = document.getElementById("world-controls");
 const noteDialog = document.getElementById("book");
 const dialogEntries = document.getElementById("book-contents");
+const bookJacket = document.getElementById("book-jacket");
+const bookReading = document.getElementById("book-reading");
+const bookBack = document.getElementById("book-back");
+const bookStandalone = document.getElementById("book-standalone");
+const bookArt = document.getElementById("book-art");
+const bookTitle = document.getElementById("book-title");
+const readBook = document.getElementById("read-book");
 const guide = document.getElementById("guide");
+const stairsGuide = document.getElementById("stairs-guide");
 const interaction = document.getElementById("interaction");
 const interactButton = document.getElementById("use-object");
 const movement = new Set();
@@ -41,7 +53,7 @@ async function coursesForShelf() {
   return courses.map(({id,title,books})=>{
     const href=`works/class-notes/core/archive/${id}/`;
     return {title,href,meta:`${books.length} 份 · ${books.reduce((sum,book)=>sum+book.pages,0)} 页`,
-      books:books.map(book=>({title:book.title,href:href+book.file+".read.html"}))};
+      books:books.map(book=>({title:book.title,href:href+book.file+".read.html",note:id+"/"+book.file+".pdf"}))};
   });
 }
 
@@ -51,7 +63,7 @@ async function start() {
   const debug=gl.getExtension("WEBGL_debug_renderer_info");
   const software=debug ? /SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : false;
   const compact=matchMedia("(pointer:coarse)").matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1,software?1:compact?1.25:1.7));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1,software?.82:compact?1.25:1.7));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.22;
@@ -65,7 +77,8 @@ async function start() {
   scene.fog=new THREE.FogExp2(0x28384e,.009);
   const camera=new THREE.PerspectiveCamera(59,1,.058,660);
   camera.rotation.order="YXZ";
-  scene.add(new THREE.HemisphereLight(0x99b9ee,0x574638,1.08));
+  const skyFill=new THREE.HemisphereLight(0x99b9ee,0x574638,1.08);
+  scene.add(skyFill);
   scene.add(new THREE.AmbientLight(0x677789,.18));
   const moon=new THREE.DirectionalLight(0xa8c1e9,1.02);
   moon.position.set(-19,21,15);
@@ -85,15 +98,34 @@ async function start() {
   const objects=[...cabin.clickable,...outside.clickable];
   const tomes=cabin.clickable.filter(object=>object.userData.tome);
   let [x,z]=places.shore.position;
-  let height=1.65,yaw=0,pitch=0,doorOpen=false;
+  let height=1.65,yaw=0,pitch=0,doorOpen=false,upstairs=false;
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
+  let pickup=null, currentBook=null, previousEntry=null;
+  const towardCamera=new THREE.Vector3(), liftScale=new THREE.Vector3(), coverFacing=new THREE.Quaternion();
+  const cameraTurn=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-.12);
+  let storage;
+  try { storage=localStorage; }catch { /* The clock can run in memory. */ }
+  const worldTime=worldClock(storage);
+  const weatherTitle=document.getElementById("weather-title");
+  const timeButtons=[...document.querySelectorAll("[data-hour]")];
+  const direction=new THREE.Vector3();
+  const daylightColor=new THREE.Color(0xffe6c6), duskColor=new THREE.Color(0xffaf75);
+  const skyDay=new THREE.Color(0xb9dafa), fogDay=new THREE.Color(0x96afc4);
+  let climateUpdate=-1, shadowUpdate=-1000, conditions=null;
+  for(const button of timeButtons)button.addEventListener("click",()=>{
+    worldTime.time(Number(button.dataset.hour));
+    updateClimate(true);
+    weatherTitle.parentElement.open=false;
+    weatherTitle.focus();
+  });
   const ray=new THREE.Raycaster();
   const point=new THREE.Vector2();
   const view=new THREE.Vector3();
-  const eye=()=>outside.onDock(x,z)?1.82:Math.abs(x)<6.44&&Math.abs(z)<5.68?1.88:1.74+outside.landHeight(x,z);
+  const eye=()=>outside.onDock(x,z)?1.82:inside()?loftFloor(x,z,upstairs)+1.64:1.74+outside.landHeight(x,z);
   const inside=()=>Math.abs(x)<6.36&&Math.abs(z)<5.52;
   const byShelf=()=>inside() && x>.45 && z<-.95;
+  const byDesk=()=>inside() && x<-2.27 && z> -2.75 && z<1.15;
   const angleDifference=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
   function face(tx,ty,tz){
     yaw=Math.atan2(x-tx,z-tz);
@@ -105,13 +137,14 @@ async function start() {
     const saved=JSON.parse(sessionStorage.getItem(positionKey));
     if(saved && [saved.x,saved.z,saved.yaw,saved.pitch].every(Number.isFinite)){
       ({x,z,yaw,pitch,doorOpen}=saved);
+      upstairs=saved.upstairs===true;
       height=eye();
       cabin.door.rotation.y=doorOpen?1.48:0;
     }
     sessionStorage.removeItem(positionKey);
   }catch { /* Storage is optional. */ }
   function savePosition() {
-    try{sessionStorage.setItem(positionKey,JSON.stringify({x,z,yaw,pitch,doorOpen}));}
+    try{sessionStorage.setItem(positionKey,JSON.stringify({x,z,yaw,pitch,doorOpen,upstairs}));}
     catch { /* Browsing still works when storage is disabled. */ }
   }
 
@@ -136,11 +169,14 @@ async function start() {
   const free=(px,pz)=>{
     if((px<outside.shore(pz)+.55&&!outside.onDock(px,pz)) || px>82 || pz<-93 || pz>85)return false;
     if(!doorOpen && Math.abs(px)<1.03 && pz>5.29 && pz<5.98)return false;
+    if(inside()&&!loftWalk(x,z,px,pz,upstairs))return false;
+    if(upstairs)return true;
     return !covered.some(([lx,rx,lz,rz])=>px>lx-.23&&px<rx+.23&&pz>lz-.23&&pz<rz+.23);
   };
   function walk(dx,dz){
     if(free(x+dx,z)) x+=dx;
     if(free(x,z+dz)) z+=dz;
+    upstairs=loftLevel(x,z,upstairs);
   }
   function guideToRoom() {
     doorOpen=true;
@@ -150,11 +186,15 @@ async function start() {
   function takePath() {
     hoverTarget=null;
     if(route.length){clearRoute();return;}
+    if(upstairs){takeStairs();return;}
     if(inside()){
-      if(byShelf()){
+      if(byDesk()){
         doorOpen=true;
-        route=[[1.12,1.3],[0,3.5],[0,6.9],places.cabinExit.position];
+        route=[[-2.05,1.25],[0,3.5],[0,6.9],places.cabinExit.position];
         onArrival=()=>face(...places.cabinExit.lookAt);
+      }else if(byShelf()){
+        route=[[1.95,-1.20],places.desk.position];
+        onArrival=()=>face(...places.desk.lookAt);
       }else{
         route=[[2.65,1.35],places.shelf.position];
         onArrival=()=>face(...places.shelf.lookAt);
@@ -169,6 +209,22 @@ async function start() {
     }
   }
   guide.addEventListener("click",takePath);
+  function takeStairs(){
+    if(!inside()||pickup)return;
+    hoverTarget=null;
+    movement.clear();
+    if(route.length){clearRoute();return;}
+    if(upstairs){
+      route=[loftLanding,stairBase,[2.14,4.38]];
+      onArrival=()=>face(-1.45,1.91,-2.76);
+    }else{
+      const stop=[2.44,3.36];
+      route=z>4.68?[stairBase,loftLanding]:[stop,[2.55,4.80],stairBase,loftLanding];
+      onArrival=()=>face(3.12,4.53,5.61);
+      if(z>1.05&&x>3.48&&x<4.67)route=[loftLanding];
+    }
+  }
+  stairsGuide.addEventListener("click",takeStairs);
 
   function selectTarget(object) {
     if(object===aim)return;
@@ -177,17 +233,18 @@ async function start() {
     page.classList.toggle("interactive",!!hoverTarget);
     if(!object)return;
     document.getElementById("object-title").textContent=object.userData.label;
-    interactButton.textContent=object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":"取书";
+    interactButton.textContent=object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":object.userData.kind==="research"?"查看":"取书";
   }
   function targetAt(nx,ny) {
     point.set(nx,ny);ray.setFromCamera(point,camera);
+    if(upstairs)return null;
     const roomOpen=inside();
     const allowed=objects.filter(mesh=>mesh.userData.kind==="door" || (roomOpen ? !mesh.userData.outside : mesh.userData.outside));
     const hits=ray.intersectObjects(allowed,false);
     return hits.find(hit=>hit.distance<4.45)?.object??null;
   }
   function use(object) {
-    if(!object || noteDialog.open)return;
+    if(!object || noteDialog.open || pickup)return;
     if(object.userData.kind==="door"){
       if(doorOpen && Math.abs(z-5.6)<1.15)return;
       doorOpen=!doorOpen;
@@ -196,31 +253,109 @@ async function start() {
     }
     movement.clear();
     clearRoute();
+    clearCameraLook();
     const data=object.userData;
-    document.getElementById("book-title").textContent=data.label;
+    if(data.tome&&!lowMotion.matches){
+      const group=data.tome;
+      group.updateWorldMatrix(true,false);
+      const lifted=new THREE.Group();
+      for(const part of group.children){
+        const copy=new THREE.Mesh(part.geometry,part.material);
+        copy.position.copy(part.position);copy.quaternion.copy(part.quaternion);copy.scale.copy(part.scale);
+        lifted.add(copy);
+      }
+      group.getWorldPosition(lifted.position);
+      group.getWorldQuaternion(lifted.quaternion);
+      group.getWorldScale(lifted.scale);
+      scene.add(lifted);
+      group.visible=false;
+      pickup={group,lifted,position:lifted.position.clone(),rotation:lifted.quaternion.clone(),
+        scale:lifted.scale.clone(),start:time,data};
+      selectTarget(null);
+      return;
+    }
+    previousEntry=null;
+    showBook(data);
+  }
+  function showBook(data) {
+    currentBook=data;
+    bookJacket.hidden=false;
+    bookReading.hidden=bookStandalone.hidden=true;
+    bookBack.hidden=!previousEntry;
+    noteDialog.classList.remove("is-reading");
+    noteDialog.classList.toggle("has-art",!!data.image);
+    noteDialog.classList.toggle("has-contents",!!data.books.length);
+    bookTitle.textContent=data.label;
+    noteDialog.setAttribute("aria-label",data.label);
     document.getElementById("book-meta").textContent=data.meta;
-    document.getElementById("read-book").href=data.href;
-    document.getElementById("read-book").textContent=data.books.length?"课程目录":"翻开";
-    const entries=data.books.map(({title,href})=>{
+    readBook.hidden=!data.href;
+    if(data.href)readBook.href=data.href;
+    readBook.textContent=data.image?"打开研究":data.books.length?"课程目录":"翻开";
+    bookArt.hidden=!data.image;
+    if(data.image)bookArt.src=data.image;
+    else bookArt.removeAttribute("src");
+    const entries=data.books.map(item=>{
       const li=document.createElement("li"), link=document.createElement("a");
-      link.href=href;link.textContent=title;li.append(link);return li;
+      link.href=item.href;link.textContent=item.title;
+      if(item.download)link.download="";
+      li.append(link);
+      return li;
     });
     dialogEntries.replaceChildren(...entries);
-    noteDialog.showModal();
+    if(!noteDialog.open)noteDialog.showModal();
+    else document.getElementById("close-book").focus();
+  }
+  function readNote(item,link){
+    previousEntry={data:currentBook,title:item.title};
+    noteDialog.setAttribute("aria-label",item.title);
+    const frame=document.createElement("iframe");
+    const params=new URLSearchParams({note:item.note,title:item.title});
+    frame.title=item.title;
+    frame.src="world/read.html?v=seasons&"+params;
+    bookStandalone.href=link.href;
+    bookReading.replaceChildren(frame);
+    bookJacket.hidden=false;
+    bookReading.hidden=bookBack.hidden=bookStandalone.hidden=false;
+    noteDialog.classList.add("is-reading");
+    bookBack.focus();
   }
   interactButton.addEventListener("click",()=>use(aim));
   document.getElementById("close-book").addEventListener("click",()=>noteDialog.close());
+  bookBack.addEventListener("click",()=>{
+    if(!previousEntry)return;
+    const {data,title}=previousEntry;
+    previousEntry=null;
+    bookReading.replaceChildren();
+    showBook(data);
+    [...dialogEntries.querySelectorAll("a")].find(link=>link.textContent===title)?.focus();
+  });
   noteDialog.addEventListener("click",event=>{
-    if(event.target.closest("a")){
-      savePosition();
-      noteDialog.close();
+    const anchor=event.target.closest("a");
+    if(anchor&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){
+      const entry=[...dialogEntries.querySelectorAll("a")].indexOf(anchor);
+      const item=currentBook?.books[entry];
+      if(item?.note){
+        event.preventDefault();
+        readNote(item,anchor);
+      }else if(item?.image){
+        event.preventDefault();
+        previousEntry={data:currentBook,title:item.title};
+        showBook(item);
+      }else if(!anchor.hasAttribute("download")){
+        savePosition();
+        noteDialog.close();
+      }
     }
     if(event.target===noteDialog){
       const bounds=noteDialog.getBoundingClientRect();
       if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)noteDialog.close();
     }
   });
-  noteDialog.addEventListener("close",()=>page.focus({preventScroll:true}));
+  noteDialog.addEventListener("close",()=>{
+    previousEntry=null;
+    bookReading.replaceChildren();
+    page.focus({preventScroll:true});
+  });
   addEventListener("pageshow",event=>{
     if(event.persisted && noteDialog.open)noteDialog.close();
   });
@@ -228,7 +363,7 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
-    if(noteDialog.open||event.metaKey||event.altKey||event.ctrlKey)return;
+    if(noteDialog.open||pickup||event.metaKey||event.altKey||event.ctrlKey)return;
     if(controls[event.code] && !event.target.closest("button,a")){
       event.preventDefault();
       clearRoute();movement.add(controls[event.code]);
@@ -257,7 +392,7 @@ async function start() {
     return targetAt((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
   }
   canvas.addEventListener("pointerdown",event=>{
-    if(event.button!==0||drag)return;
+    if(event.button!==0||drag||pickup)return;
     page.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
@@ -286,7 +421,7 @@ async function start() {
   canvas.addEventListener("webglcontextrestored",()=>{status.hidden=true;worldControls.hidden=false;});
 
   function drive(dt){
-    if(noteDialog.open)return;
+    if(noteDialog.open||pickup)return;
     const walkSpeed=3.45;
     if(route.length){
       const [px,pz]=route[0],dx=px-x,dz=pz-z,distance=Math.hypot(dx,dz);
@@ -310,14 +445,63 @@ async function start() {
     walk((-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*scale,(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*scale);
     if(forward||strafe||route.length)clock+=dt*11;
   }
+  function updateClimate(immediate=false){
+    const next=worldTime.read();
+    if(!conditions)conditions={...next};
+    const blend=lowMotion.matches?1:.25;
+    for(const key of ["daylight","twilight","wind","snow","warmth","bloom","foliage","autumn","elevation"]){
+      conditions[key]+=(next[key]-conditions[key])*blend;
+    }
+    conditions.season=next.season;
+    conditions.angle+=angleDifference(next.angle,conditions.angle)*blend;
+    const {daylight,twilight,angle,elevation}=conditions;
+    const solar=Math.max(-.03,elevation);
+    const lunar=Math.max(.045,-elevation*.71);
+    const lightWeight=THREE.MathUtils.smoothstep(daylight,.02,.26);
+    direction.set(Math.cos(angle)*.60-.65,THREE.MathUtils.lerp(lunar,solar,lightWeight),-.82+lightWeight*1.80*Math.max(0,elevation)**2).normalize();
+    moon.position.copy(direction).multiplyScalar(27);
+    moon.color.set(0x9fbbf5).lerp(daylightColor,daylight).lerp(duskColor,twilight*.50);
+    moon.intensity=.52+daylight*2.35+twilight*.32;
+    skyFill.color.set(0x92ade4).lerp(skyDay,daylight);
+    skyFill.groundColor.set(0x584a47).lerp(duskColor,daylight*.28+twilight*.10);
+    skyFill.intensity=.94+daylight*.81;
+    scene.fog.color.set(0x26364e).lerp(fogDay,daylight);
+    outside.updateClimate(conditions,direction);
+    cabin.updateClimate(conditions);
+    if(immediate || time-shadowUpdate>5){
+      shadowUpdate=time;moon.shadow.needsUpdate=true;
+    }
+    if(weatherTitle.textContent!==next.label)weatherTitle.textContent=next.label;
+    timeButtons.forEach((button,index)=>button.setAttribute("aria-pressed",String(index===next.season)));
+  }
+  function animatePickup(){
+    const {group,lifted,position,rotation,scale,start,data}=pickup;
+    const progress=Math.min(1,(time-start)/.68);
+    const ease=progress*progress*(3-2*progress);
+    towardCamera.set(.11,-.13,-.83).applyQuaternion(camera.quaternion).add(camera.position);
+    liftScale.copy(scale).multiplyScalar(.63);
+    coverFacing.copy(camera.quaternion).multiply(cameraTurn);
+    lifted.position.copy(position).lerp(towardCamera,ease);
+    lifted.position.y+=Math.sin(progress*Math.PI)*.14;
+    lifted.quaternion.copy(rotation).slerp(coverFacing,ease);
+    lifted.scale.copy(scale).lerp(liftScale,ease);
+    if(progress>=1){
+      lifted.removeFromParent();group.visible=true;pickup=null;
+      previousEntry=null;showBook(data);
+    }
+  }
+
   function frame(now) {
-    const dt=Math.min(.10,(now-lastFrame)/1000);lastFrame=now;time+=dt;
-    drive(dt);
+    const dt=Math.min(.28,(now-lastFrame)/1000);lastFrame=now;time+=dt;
+    const steps=Math.max(1,Math.ceil(dt/.055));
+    for(let step=0;step<steps;step++)drive(dt/steps);
     height+=(eye()-height)*Math.min(1,dt*13);
     const walking=route.length||movement.has("forward")||movement.has("back");
     camera.position.set(x,height+(walking&&!lowMotion.matches?Math.sin(clock)*.013:0),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
+    if(time>=climateUpdate){updateClimate();climateUpdate=time+.12;}
+    if(pickup)animatePickup();
     const angle=doorOpen?1.48:0;
     const doorStill=Math.abs(angle-cabin.door.rotation.y)<.015;
     if(doorStill!==doorAtRest){doorAtRest=doorStill;moon.shadow.needsUpdate=true;}
@@ -326,7 +510,7 @@ async function start() {
     cabin.tick(lowMotion.matches?0:time);
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
-    if(!noteDialog.open)selectTarget(hoverTarget??targetAt(0,0));
+    if(!noteDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
     for(const tome of tomes){
       const {tome:group,ink}=tome.userData;
       const selected=aim===tome;
@@ -334,9 +518,11 @@ async function start() {
       group.position.z+=(edge-group.position.z)*Math.min(1,dt*9);
       ink.emissiveIntensity=selected?.17:.025;
     }
-    const label=route.length?"停下":inside()?(byShelf()?"回到湖边":"走近书架"):
+    const label=route.length?"停下":upstairs?"回到楼下":inside()?(byDesk()?"回到湖边":byShelf()?"走到工作台":"走近书架"):
       (Math.abs(x)<1.7&&z<8.5&&z>5.46?"推门进屋":"走到门口");
     if(label!==guideLabel){guide.textContent=label;guideLabel=label;}
+    const showStairs=inside()&&!upstairs&&!route.length;
+    if(stairsGuide.hidden===showStairs)stairsGuide.hidden=!showStairs;
     renderer.render(scene,camera);
   }
   const reticle=document.getElementById("reticle");
