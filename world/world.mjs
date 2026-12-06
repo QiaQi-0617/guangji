@@ -1,3 +1,4 @@
+import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=lantern";
 import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
@@ -18,6 +19,7 @@ const noteDialog = document.getElementById("book");
 const notebookDialog = document.getElementById("manuscript");
 const continueBook = document.getElementById("continue-book");
 const shelfWrite = document.getElementById("shelf-write");
+const boatButton = document.getElementById("lake-boat");
 const cellarGuide = document.getElementById("cellar-guide");
 const dialogEntries = document.getElementById("book-contents");
 const bookJacket = document.getElementById("book-jacket");
@@ -164,6 +166,8 @@ async function start() {
   const things=unlocked?furnish(scene,materials,block,works):{clickable:[],tick(){}};
   if(unlocked)outside.clickable[0].userData={...works.lens,outside:true};
   const ground=terrain(outside,covered);
+  const lakeHouse=unlocked?buildLakeHouse(scene,materials):null;
+  const ferry=unlocked?buildFerry(scene,materials):null;
   const jump=jumper();
   const objects=[...cabin.clickable,...outside.clickable,...things.clickable];
   const tomes=cabin.clickable.filter(object=>object.userData.tome);
@@ -171,6 +175,7 @@ async function start() {
   const pen=unlocked ? await manuscripts(books=>{drafts=cabin.shelveManuscripts(books);}) : null;
   let [x,z]=places.shore.position;
   let height=1.65,yaw=0,pitch=0,doorOpen=false,upstairs=false,below=false;
+  let acrossLake=false, crossing=null, ferryHeight=1.64;
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
   let pickup=null,currentBook=null,readingItem=null;
@@ -196,7 +201,8 @@ async function start() {
   });
   const ray=new THREE.Raycaster();
   const point=new THREE.Vector2();
-  const eye=()=>ground.eye(x,z,upstairs,below);
+  const eye=()=>crossing?ferryHeight:acrossLake?lakeHouseFloor+1.64:ground.eye(x,z,upstairs,below);
+  const atPier=()=>outside.onDock(x,z)&&Math.hypot(x-embark.position[0],z-embark.position[1])<1.04;
   const inside=()=>isInside(x,z);
   const byShelf=()=>inside() && x>.45 && z<-.95;
   const byDesk=()=>inside() && x<-2.27 && z> -2.75 && z<1.15;
@@ -213,13 +219,19 @@ async function start() {
       ({x,z,yaw,pitch,doorOpen}=saved);
       upstairs=saved.upstairs===true;
       below=!upstairs&&saved.below===true;
+      acrossLake=saved.acrossLake===true&&onLakeHouse(x,z);
+      if(saved.crossing){
+        acrossLake=false;
+        [x,z]=embark.position;
+        face(...embark.lookAt);
+      }
       height=eye();
       cabin.door.rotation.y=doorOpen?1.48:0;
     }
     sessionStorage.removeItem(positionKey);
   }catch { /* Storage is optional. */ }
   function savePosition() {
-    try{sessionStorage.setItem(positionKey,JSON.stringify({x,z,yaw,pitch,doorOpen,upstairs,below}));}
+    try{sessionStorage.setItem(positionKey,JSON.stringify({x,z,yaw,pitch,doorOpen,upstairs,below,acrossLake,crossing:!!crossing}));}
     catch { /* Browsing still works when storage is disabled. */ }
   }
 
@@ -246,9 +258,70 @@ async function start() {
     savePosition();
     requestEntry(goal);
   }
-  const free=(px,pz)=>(unlocked||!isInside(px,pz))&&ground.canMove(x,z,upstairs,px,pz,unlocked&&doorOpen,below);
+  function free(px,pz) {
+    if(acrossLake)return lakeHouseWalk(px,pz);
+    return (unlocked||!isInside(px,pz))&&ground.canMove(x,z,upstairs,px,pz,unlocked&&doorOpen,below);
+  }
+  function startCrossing(after) {
+    if(!unlocked||crossing||entrance.open||noteDialog.open||notebookDialog.open)return;
+    if(!acrossLake&&!atPier())return;
+    freeze();
+    paths.open=false;
+    const from=acrossLake?1:0;
+    crossing={from,elapsed:0,initial:[x,z,height],initialYaw:yaw,after};
+    selectTarget(null);
+    page.focus({preventScroll:true});
+  }
+  function returnToShore(after) {
+    if(crossing)return;
+    if(!acrossLake){visit(embark);return;}
+    clearRoute();
+    movement.clear();
+    paths.open=false;
+    route=findWalk({x,z,above:false},{position:landing},(_,__,___,px,pz)=>lakeHouseWalk(px,pz));
+    if(!route.length)return;
+    onArrival=()=>startCrossing(after);
+    page.focus({preventScroll:true});
+  }
+  boatButton.addEventListener("click",()=>acrossLake?returnToShore():startCrossing());
+
+  function advanceFerry(dt) {
+    const trip=crossing;
+    trip.elapsed+=dt;
+    const travel=lowMotion.matches?5.0:9.4;
+    const board=THREE.MathUtils.smoothstep(trip.elapsed,0,.85);
+    const exit=THREE.MathUtils.smoothstep(trip.elapsed,.85+travel,.85+travel+1.1);
+    const t=THREE.MathUtils.clamp((trip.elapsed-.85)/travel,0,1);
+    const to=1-trip.from;
+    const progress=THREE.MathUtils.lerp(trip.from,to,t);
+    const {heading}=ferryPose(progress);
+    const bow=heading+(trip.from?Math.PI:0);
+    const pose=ferry.place(progress,lowMotion.matches?0:time,t>0&&t<1,bow);
+    const [tx,tz]=to?landing:embark.position;
+    x=THREE.MathUtils.lerp(THREE.MathUtils.lerp(trip.initial[0],pose.x,board),tx,exit);
+    z=THREE.MathUtils.lerp(THREE.MathUtils.lerp(trip.initial[1],pose.z,board),tz,exit);
+    const swell=lowMotion.matches?0:.038*Math.sin(time*1.65);
+    ferryHeight=THREE.MathUtils.lerp(
+      THREE.MathUtils.lerp(trip.initial[2],1.32+swell,board),to?lakeHouseFloor+1.64:1.82,exit);
+    const landYaw=to?Math.atan2(tx-houseView[0],tz-houseView[1]):Math.atan2(tx+11,tz-14.25);
+    const sailingYaw=trip.initialYaw+angleDifference(bow+Math.PI,trip.initialYaw)*board;
+    yaw=sailingYaw+angleDifference(landYaw,sailingYaw)*exit;
+    pitch+=(-.03-pitch)*Math.min(1,dt*2.8);
+    if(exit<1)return;
+    crossing=null;
+    acrossLake=!!to;
+    if(acrossLake){
+      route=[houseView,[-38.32,8.87]];
+      onArrival=()=>face(-43.65,1.80,9.04);
+    }else trip.after?.();
+  }
   function visit(destination){
-    if(pickup||noteDialog.open||notebookDialog.open||entrance.open)return;
+    if(pickup||noteDialog.open||notebookDialog.open||entrance.open||crossing)return;
+    if(acrossLake){
+      if(destination!==embark)returnToShore(()=>visit(destination));
+      else returnToShore();
+      return;
+    }
     if(!unlocked&&(destination.cellar||isInside(...destination.position))){askAtDoor("inside");return;}
     clearRoute();
     hoverTarget=null;
@@ -275,7 +348,7 @@ async function start() {
   }
   const stops=document.getElementById("destinations");
   const cellarStop={name:"地下室",position:cellarLanding,lookAt:[1.25,-1.85,-9.65],cellar:true};
-  for(const destination of [...destinations,cellarStop]){
+  for(const destination of [...destinations,cellarStop,...(unlocked?[embark]:[])]){
     const button=document.createElement("button");
     button.type="button";button.textContent=destination.name;
     button.addEventListener("click",()=>visit(destination));
@@ -287,7 +360,7 @@ async function start() {
     if(!weatherTitle.parentElement.contains(event.target))weatherTitle.parentElement.open=false;
   });
   function leap(){
-    if(noteDialog.open||pickup||jump.airborne)return;
+    if(noteDialog.open||notebookDialog.open||pickup||crossing||jump.airborne)return;
     clearRoute();hoverTarget=null;
     jump.leap(eye());
   }
@@ -303,6 +376,7 @@ async function start() {
   function walk(dx,dz){
     if(free(x+dx,z)) x+=dx;
     if(free(x,z+dz)) z+=dz;
+    if(acrossLake)return;
     if(below)below=z<stairwell.front;
     else if(!upstairs&&inCellarStairs(x,z))below=true;
     upstairs=!below&&loftLevel(x,z,upstairs);
@@ -316,7 +390,9 @@ async function start() {
   function takePath() {
     page.focus({preventScroll:true});
     turnToward=null;hoverTarget=null;
+    if(crossing)return;
     if(route.length){clearRoute();return;}
+    if(acrossLake){returnToShore();return;}
     if(below){leaveCellar();return;}
     if(upstairs){takeStairs();return;}
     if(inside()){
@@ -394,7 +470,7 @@ async function start() {
     interactButton.textContent=object.userData.action||(object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":object.userData.kind==="research"?"查看":"取书");
   }
   function targetAt(nx,ny) {
-    if(below)return null;
+    if(below||crossing||acrossLake)return null;
     point.set(nx,ny);ray.setFromCamera(point,camera);
     const roomOpen=inside();
     const allowed=[...objects,...drafts].filter(({userData:data})=>{
@@ -559,7 +635,7 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
-    if(entrance.open||noteDialog.open||notebookDialog.open||pickup||event.metaKey||event.altKey||event.ctrlKey)return;
+    if(entrance.open||noteDialog.open||notebookDialog.open||pickup||crossing||event.metaKey||event.altKey||event.ctrlKey)return;
     if(event.code==="ShiftLeft"||event.code==="ShiftRight"){sprintHeld=true;return;}
     if(event.code==="Space"&&!event.target.closest("button,a,summary,input")){
       event.preventDefault();if(!event.repeat)leap();return;
@@ -583,10 +659,11 @@ async function start() {
   for(const button of document.querySelectorAll("[data-move]")){
     const key=button.dataset.move;
     button.addEventListener("pointerdown",event=>{
-      event.preventDefault();button.setPointerCapture(event.pointerId);clearRoute();movement.add(key);
+      event.preventDefault();if(crossing)return;
+      button.setPointerCapture(event.pointerId);clearRoute();movement.add(key);
     });
     for(const name of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(name,()=>movement.delete(key));
-    button.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();clearRoute();movement.add(key);}});
+    button.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();if(!crossing){clearRoute();movement.add(key);}}});
     button.addEventListener("keyup",event=>{if(event.code==="Space"||event.code==="Enter")movement.delete(key);});
     button.addEventListener("blur",()=>movement.delete(key));
   }
@@ -625,6 +702,7 @@ async function start() {
   canvas.addEventListener("webglcontextrestored",()=>{status.hidden=true;worldControls.hidden=false;});
 
   function drive(dt){
+    if(crossing){advanceFerry(dt);return;}
     if(entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
     const walkSpeed=sprintHeld||sprintTouch?6.45:3.45;
     if(turnToward){
@@ -709,7 +787,7 @@ async function start() {
     height+=(eye()-height)*Math.min(1,dt*13);
     const walking=route.length||movement.has("forward")||movement.has("back");
     const bob=walking&&!lowMotion.matches&&!jump.airborne?Math.sin(clock)*.013:0;
-    const cameraHeight=jump.airborne?eye()+jumpHeight:height+bob;
+    const cameraHeight=!crossing&&jump.airborne?eye()+jumpHeight:height+bob;
     camera.position.set(x,Math.min(cameraHeight,Math.max(eye(),ground.headroom(x,z,upstairs,below))),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
@@ -723,6 +801,11 @@ async function start() {
     cabin.lightInterior(!software && !compact && inside());
     cabin.tick(lowMotion.matches?0:time);
     things.tick(lowMotion.matches?0:time,conditions.hour);
+    lakeHouse?.tick(lowMotion.matches?0:time,conditions.daylight);
+    if(ferry&&!crossing){
+      const docked=acrossLake?1:0;
+      ferry.place(docked,lowMotion.matches?0:time,false,ferryPose(docked).heading);
+    }
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
     if(!entrance.open&&!noteDialog.open&&!notebookDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
@@ -736,6 +819,10 @@ async function start() {
     const label=route.length?"停下":below?"回到楼上":upstairs?"回到楼下":inside()?(byDesk()?"回到湖边":byShelf()?"走到工作台":"走近书架"):
       (Math.abs(x)<1.7&&z<8.5&&z>5.46?"推门进屋":"走到门口");
     if(label!==guideLabel){guide.textContent=label;guideLabel=label;}
+    guide.hidden=!!crossing||acrossLake;
+    worldControls.classList.toggle("crossing",!!crossing);
+    boatButton.hidden=!unlocked||!!crossing||!!route.length||(!acrossLake&&!atPier());
+    boatButton.textContent=acrossLake?"乘船回岸":"登船";
     const showStairs=inside()&&!upstairs&&!below&&!route.length;
     cellarGuide.hidden=!showStairs;
     shelfWrite.hidden=!(unlocked&&showStairs&&byShelf());
