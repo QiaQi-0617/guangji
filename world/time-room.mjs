@@ -1,3 +1,4 @@
+import {dialHour,moments} from "./moments.mjs?v=rewind";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture} from "./materials.mjs?v=timber";
 
@@ -84,6 +85,26 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
   const hub=new THREE.Mesh(new THREE.SphereGeometry(.062,20,10),gold);
   hub.position.z=.112;
   face.add(hub);
+  const handPlane=new THREE.Plane(new THREE.Vector3(1,0,0),-face.position.x-.095);
+  const touchPoint=new THREE.Vector3();
+  const bookmarks=moments.map(moment=>{
+    const angle=moment.dialHour*tau/12;
+    const material=new THREE.MeshBasicMaterial({color:0xffd99a,transparent:true,opacity:0,toneMapped:false});
+    const marker=new THREE.Mesh(new THREE.CircleGeometry(.046,22),material);
+    marker.position.set(1.155*Math.sin(angle),1.155*Math.cos(angle),.085);
+    marker.visible=false;
+    face.add(marker);
+    return {marker,moment};
+  });
+  function touchHour(ray,withinFace) {
+    if(ray.direction.x>=-.02||!ray.intersectPlane(handPlane,touchPoint))return null;
+    const horizontal=face.position.z-touchPoint.z;
+    const vertical=touchPoint.y-face.position.y;
+    const radius=Math.hypot(horizontal,vertical);
+    if(radius<.13||withinFace&&radius>1.40)return null;
+    return dialHour(horizontal,vertical);
+  }
+  let selection={};
 
   // A person walks through the open rim of the clock at the threshold.
   const entrance=new THREE.Group();
@@ -152,7 +173,8 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
         vec2 p=paper; float r=length(p);
         float bearing=atan(p.y,p.x);
         float shine=pow(max(0.,cos(bearing-phase)),16.);
-        float band=exp(-pow((r-.76)/.15,2.));
+        float ringDistance=(r-.76)/.15;
+        float band=exp(-ringDistance*ringDistance);
         float threads=.35+.65*pow(.5+.5*cos(bearing*62.+r*7.),4.);
         float alpha=intensity*shine*band*(.10+.20*threads);
         gl_FragColor=vec4(1.,.68,.39,alpha);
@@ -195,16 +217,22 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
   }));
   room.add(particulate);
   function tick(time,daylight,hour,depth) {
-    hours.rotation.z=-hour*tau/12;
-    minutes.rotation.z=-(hour%1)*tau;
-    caustic.uniforms.phase.value=hour*tau/24;
+    const faceHour=selection.hour??hour;
+    hours.rotation.z=-faceHour*tau/12;
+    minutes.rotation.z=-(selection.moment?0:hour%1)*tau;
+    for(const {marker,moment} of bookmarks){
+      marker.visible=!!selection.open;
+      marker.material.opacity=selection.moment===moment?.93:.43;
+    }
+    caustic.uniforms.phase.value=selection.hour==null?hour*tau/24:faceHour*tau/12;
     caustic.uniforms.intensity.value=.46+.17*(1-daylight);
     halo.opacity=.098+.050*(1-daylight);
     windowLight.intensity=13-5*daylight;
     innerGlow.opacity=.28+.09*(1-daylight);
     for(let i=0;i<shelfLamps.length;i++){
       const proximity=Math.exp(-Math.abs(depth-shelfLamps[i].position.x)*.86);
-      shelfLamps[i].intensity=(1.05+2.85*proximity)*(1-.45*daylight);
+      const visited=!!selection.moment&&selection.moment===moments[i];
+      shelfLamps[i].intensity=(1.05+2.85*proximity+Number(visited)*3.8)*(1-.45*daylight);
     }
     particulate.visible=depth<east+.4&&depth>west-.2;
     if(particulate.visible){
@@ -216,5 +244,5 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
       dustGeometry.getAttribute("position").needsUpdate=true;
     }
   }
-  return {tick};
+  return {tick,touchHour,setSelection(value){selection=value;}};
 }

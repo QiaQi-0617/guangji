@@ -1,5 +1,5 @@
 import {displayConsole,drapery,joinMillwork,lakeTextiles,opalLantern,roofingMillwork,seat,windowJoinery} from "./lake-craft.mjs?v=joinery";
-import {buildTimeRoom} from "./time-room.mjs?v=dial";
+import {buildTimeRoom} from "./time-room.mjs?v=rewind";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture,randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
@@ -267,7 +267,7 @@ export function buildLakeHouse(scene,m) {
     }
     waterGlow.material.opacity=(.67-daylight*.50)*(.94+.06*Math.sin(time*.91));
   }
-  return {tick};
+  return {tick,clock:timeRoom};
 }
 
 export function buildFerry(scene,m) {

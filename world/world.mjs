@@ -1,4 +1,5 @@
-import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=joinery";
+import {closestMoment,moments} from "./moments.mjs?v=rewind";
+import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=rewind";
 import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
@@ -19,6 +20,10 @@ const noteDialog = document.getElementById("book");
 const notebookDialog = document.getElementById("manuscript");
 const continueBook = document.getElementById("continue-book");
 const shelfWrite = document.getElementById("shelf-write");
+const clockStart = document.getElementById("clock-start");
+const clockTools = document.getElementById("clock-tools");
+const clockStatus = document.getElementById("clock-status");
+const momentVeil = document.getElementById("moment-veil");
 const boatButton = document.getElementById("lake-boat");
 const cellarGuide = document.getElementById("cellar-guide");
 const dialogEntries = document.getElementById("book-contents");
@@ -152,12 +157,13 @@ async function start() {
   moon.shadow.needsUpdate=true;
   scene.add(moon);
   const privateWorld=async()=>{
-    const [{collection},{furnish},{buildDesk},courses]=await Promise.all([
-      import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf()
+    const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
+      import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
+      import("./memory-scenes.mjs?v=rewind").catch(()=>null)
     ]);
-    return {courses,works:await collection(),furnish,buildDesk};
+    return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
-  const [materials,{courses,works,furnish,buildDesk}]=await Promise.all([
+  const [materials,{courses,works,furnish,buildDesk,memories}]=await Promise.all([
     worldMaterials(),unlocked?privateWorld():{courses:[]}
   ]);
   const block=(minX,maxX,minZ,maxZ)=>covered.push([minX,maxX,minZ,maxZ]);
@@ -176,6 +182,10 @@ async function start() {
   let [x,z]=places.shore.position;
   let height=1.65,yaw=0,pitch=0,doorOpen=false,upstairs=false,below=false;
   let acrossLake=false, crossing=null, ferryHeight=1.64;
+  let clockOpen=false,clockPointer=null,selectedMoment=null,handHour=null;
+  let veilAnimation=null,memoryWorld=null,clockPose=null;
+  let memoryCatalogue=memories,clockChoice=0;
+  const memoryScenes=new Map();
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
   let pickup=null,currentBook=null,readingItem=null;
@@ -226,6 +236,7 @@ async function start() {
   const skyDay=new THREE.Color(0xb9dafa), fogDay=new THREE.Color(0x96afc4);
   let climateUpdate=-1, shadowUpdate=-1000, conditions=null;
   for(const {button,season,period} of timeButtons)button.addEventListener("click",()=>{
+    if(clockOpen)leaveClock(false);
     worldTime.time(season,period);
     updateClimate(true);
     weatherTitle.parentElement.open=false;
@@ -233,7 +244,8 @@ async function start() {
   });
   const ray=new THREE.Raycaster();
   const point=new THREE.Vector2();
-  const eye=()=>crossing?ferryHeight:acrossLake?lakeHouseFloor+1.64:ground.eye(x,z,upstairs,below);
+  const eye=()=>memoryWorld?memoryWorld.floor(z)+1.64:crossing?ferryHeight:acrossLake?lakeHouseFloor+1.64:ground.eye(x,z,upstairs,below);
+  const headroom=()=>memoryWorld?Infinity:ground.headroom(x,z,upstairs,below);
   const atPier=()=>outside.onDock(x,z)&&Math.hypot(x-embark.position[0],z-embark.position[1])<1.04;
   const inside=()=>isInside(x,z);
   const byShelf=()=>inside() && x>.45 && z<-.95;
@@ -263,7 +275,8 @@ async function start() {
     sessionStorage.removeItem(positionKey);
   }catch { /* Storage is optional. */ }
   function savePosition() {
-    try{sessionStorage.setItem(positionKey,JSON.stringify({x,z,yaw,pitch,doorOpen,upstairs,below,acrossLake,crossing:!!crossing}));}
+    const position=memoryWorld&&clockPose?clockPose:{x,z,yaw,pitch};
+    try{sessionStorage.setItem(positionKey,JSON.stringify({...position,doorOpen,upstairs,below,acrossLake,crossing:!!crossing}));}
     catch { /* Browsing still works when storage is disabled. */ }
   }
 
@@ -291,12 +304,134 @@ async function start() {
     requestEntry(goal);
   }
   function free(px,pz) {
+    if(memoryWorld)return memoryWorld.free(px,pz);
     if(acrossLake)return lakeHouseWalk(px,pz);
     return (unlocked||!isInside(px,pz))&&ground.canMove(x,z,upstairs,px,pz,unlocked&&doorOpen,below);
+  }
+  const clockPosition=[-42.49,9.16];
+  const insideLakeRoom=()=>acrossLake&&!crossing&&!memoryWorld&&x<-37.39&&x>-46.70&&z>5.37&&z<12.71;
+  function canTouchClock() {
+    return insideLakeRoom()&&x<-39.13&&!route.length;
+  }
+  function reflectSelection() {
+    lakeHouse?.clock.setSelection({open:clockOpen,hour:handHour,moment:selectedMoment});
+  }
+  function openClock() {
+    freeze();
+    clockOpen=true;
+
+    clockTools.hidden=false;
+    clockStatus.textContent="拨动时针";
+    page.classList.add("clock-ready");
+    worldControls.classList.add("using-clock");
+    page.focus({preventScroll:true});
+    reflectSelection();
+  }
+  function stopClockDrag() {
+    const pointer=clockPointer;
+    clockPointer=null;
+    if(pointer!==null&&canvas.hasPointerCapture(pointer))canvas.releasePointerCapture(pointer);
+    page.classList.remove("clock-turning");
+  }
+  function restoreFromMemory() {
+    if(!memoryWorld)return;
+    memoryWorld=null;
+    ({x,z,yaw,pitch,height}=clockPose);
+    clockPose=null;
+  }
+  function leaveClock(returnFocus=true) {
+    if(!clockOpen)return;
+    stopClockDrag();
+    clockOpen=false;
+    clockChoice++;
+    selectedMoment=handHour=null;
+    restoreFromMemory();
+    freeze();
+    clockTools.hidden=true;
+    page.classList.remove("clock-ready");
+    worldControls.classList.remove("using-clock","visited-moment");
+    veilAnimation?.cancel();
+    reflectSelection();
+    updateClimate(true);
+    if(returnFocus){clockStart.hidden=false;clockStart.focus({preventScroll:true});}
+  }
+  async function chooseMoment(moment) {
+    if(!memoryCatalogue){
+      const request=++clockChoice;
+      clockStatus.textContent="正在翻开…";
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=rewind-ready")).memories;}
+      catch {
+        if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
+        return;
+      }
+      if(!clockOpen||request!==clockChoice)return;
+    }
+    const changed=selectedMoment!==moment;
+    const entry=memoryCatalogue[moment.id];
+    if(changed){
+      freeze();
+      if(entry){
+        let setting=memoryScenes.get(moment.id);
+        try{
+          if(!setting){
+            setting=entry.build();
+            memoryScenes.set(moment.id,setting);
+          }
+        }catch(error){
+          console.info("Unable to open the memory",error);
+          clockStatus.textContent="这一刻暂时无法打开";
+          return;
+        }
+        if(!memoryWorld)clockPose={x,z,yaw,pitch,height};
+        memoryWorld=setting;
+        [x,z]=setting.spawn;
+        height=eye();
+        face(...setting.lookAt);
+      }else restoreFromMemory();
+    }
+    selectedMoment=moment;
+    handHour=moment.dialHour;
+    reflectSelection();
+    worldControls.classList.add("visited-moment");
+    if(changed&&!lowMotion.matches){
+      veilAnimation?.cancel();
+      veilAnimation=momentVeil.animate([{opacity:.67},{opacity:.38,offset:.30},{opacity:0}],{
+        duration:930,easing:"cubic-bezier(.18,.67,.31,1)"
+      });
+    }
+    clockStatus.textContent=entry?.title||"这一刻留白";
+    updateClimate(true);
+  }
+  function stepMoment(offset) {
+    if(!clockOpen||clockPointer!==null)return;
+    const index=selectedMoment?moments.indexOf(selectedMoment):offset>0?-1:0;
+    chooseMoment(moments[(index+offset+moments.length)%moments.length]);
+  }
+  clockStart.addEventListener("click",()=>{
+    if(!insideLakeRoom()||clockOpen||route.length)return;
+    freeze();
+    const planned=findWalk({x,z,above:false},{position:clockPosition},(_,__,___,px,pz)=>lakeHouseWalk(px,pz));
+    if(!planned.length)return;
+    route=planned;
+    onArrival=()=>{
+      face(-46.76,2.07,9.05);
+      openClock();
+    };
+  });
+  document.getElementById("clock-now").addEventListener("click",()=>leaveClock());
+  document.getElementById("clock-earlier").addEventListener("click",()=>stepMoment(-1));
+  document.getElementById("clock-later").addEventListener("click",()=>stepMoment(1));
+
+  function clockHourAt(event,withinFace) {
+    const rect=canvas.getBoundingClientRect();
+    point.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+    ray.setFromCamera(point,camera);
+    return lakeHouse.clock.touchHour(ray.ray,withinFace);
   }
   function startCrossing(after) {
     if(!unlocked||crossing||entrance.open||noteDialog.open||notebookDialog.open)return;
     if(!acrossLake&&!atPier())return;
+    if(clockOpen)leaveClock(false);
     freeze();
     paths.open=false;
     const from=acrossLake?1:0;
@@ -307,6 +442,7 @@ async function start() {
   function returnToShore(after) {
     if(crossing)return;
     if(!acrossLake){visit(embark);return;}
+    if(clockOpen)leaveClock(false);
     clearRoute();
     movement.clear();
     paths.open=false;
@@ -667,6 +803,15 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
+    if(clockOpen&&!event.metaKey&&!event.altKey&&!event.ctrlKey){
+      if(event.code==="Escape"){
+        event.preventDefault();leaveClock();return;
+      }
+      if(event.code==="ArrowLeft"||event.code==="ArrowRight"){
+        event.preventDefault();stepMoment(event.code==="ArrowLeft"?-1:1);return;
+      }
+      if(!selectedMoment||clockPointer!==null)return;
+    }
     if(entrance.open||noteDialog.open||notebookDialog.open||pickup||crossing||event.metaKey||event.altKey||event.ctrlKey)return;
     if(event.code==="ShiftLeft"||event.code==="ShiftRight"){sprintHeld=true;return;}
     if(event.code==="Space"&&!event.target.closest("button,a,summary,input")){
@@ -687,7 +832,14 @@ async function start() {
     movement.delete(controls[event.code]);
     if(event.code==="ShiftLeft"||event.code==="ShiftRight")sprintHeld=event.shiftKey;
   });
-  addEventListener("blur",()=>{movement.clear();sprintHeld=false;clearCameraLook();});
+  addEventListener("blur",()=>{
+    movement.clear();sprintHeld=false;clearCameraLook();
+    if(clockPointer!==null){
+      stopClockDrag();
+      handHour=selectedMoment?.dialHour??null;
+      reflectSelection();
+    }
+  });
   for(const button of document.querySelectorAll("[data-move]")){
     const key=button.dataset.move;
     button.addEventListener("pointerdown",event=>{
@@ -705,12 +857,33 @@ async function start() {
     return targetAt((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
   }
   canvas.addEventListener("pointerdown",event=>{
-    if(event.button!==0||drag||pickup)return;
+    if(event.button!==0||drag||pickup||clockPointer!==null)return;
+    if(canTouchClock()){
+      const hour=clockHourAt(event,true);
+      if(hour!==null){
+        event.preventDefault();
+        if(!clockOpen)openClock();
+        else page.focus({preventScroll:true});
+        canvas.setPointerCapture(event.pointerId);
+        clockPointer=event.pointerId;
+        handHour=hour;
+        page.classList.add("clock-turning");
+        reflectSelection();
+        return;
+      }
+    }
+    if(clockOpen&&!selectedMoment)return;
     page.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
   });
   canvas.addEventListener("pointermove",event=>{
+    if(clockPointer===event.pointerId){
+      const hour=clockHourAt(event,false);
+      if(hour!==null){handHour=hour;reflectSelection();}
+      return;
+    }
+    if(clockOpen&&!selectedMoment)return;
     if(drag?.id===event.pointerId){
       const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
       drag.x=event.clientX;drag.y=event.clientY;drag.distance+=Math.hypot(dx,dy);
@@ -724,18 +897,33 @@ async function start() {
     }
   });
   canvas.addEventListener("pointerup",event=>{
+    if(clockPointer===event.pointerId){
+      const hour=clockHourAt(event,false)??handHour;
+      stopClockDrag();
+      if(hour!==null)chooseMoment(closestMoment(hour));
+      return;
+    }
     if(drag?.id!==event.pointerId)return;
     if(drag.distance<5)use(pointerTarget(event));
     clearCameraLook();
   });
-  canvas.addEventListener("pointercancel",clearCameraLook);
+  function cancelPointer(event){
+    if(clockPointer===event.pointerId){
+      stopClockDrag();
+      handHour=selectedMoment?.dialHour??null;
+      reflectSelection();
+    }
+    clearCameraLook();
+  }
+  canvas.addEventListener("pointercancel",cancelPointer);
+  canvas.addEventListener("lostpointercapture",event=>{if(clockPointer===event.pointerId)cancelPointer(event);});
   canvas.addEventListener("pointerleave",()=>{hoverTarget=null;page.classList.remove("interactive");});
   canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();showFailure("Graphics context lost");});
   canvas.addEventListener("webglcontextrestored",()=>{status.hidden=true;worldControls.hidden=false;});
 
   function drive(dt){
     if(crossing){advanceFerry(dt);return;}
-    if(entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
+    if(clockOpen&&(!selectedMoment||clockPointer!==null)||entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
     const walkSpeed=sprintHeld||sprintTouch?6.45:3.45;
     if(turnToward){
       const step=lowMotion.matches?1:1-Math.exp(-dt*8.5);
@@ -764,7 +952,7 @@ async function start() {
     const scale=walkSpeed*dt/Math.max(1,Math.hypot(forward,strafe));
     walk((-Math.sin(yaw)*forward+Math.cos(yaw)*strafe)*scale,(-Math.cos(yaw)*forward-Math.sin(yaw)*strafe)*scale);
     if(forward||strafe||route.length)clock+=dt*(walkSpeed>4?15:11);
-    jumpHeight=jump.update(dt,eye(),ground.headroom(x,z,upstairs,below));
+    jumpHeight=jump.update(dt,eye(),headroom());
   }
   function updateClimate(immediate=false){
     const next=worldTime.read();
@@ -823,7 +1011,7 @@ async function start() {
     const walking=route.length||movement.has("forward")||movement.has("back");
     const bob=walking&&!lowMotion.matches&&!jump.airborne?Math.sin(clock)*.013:0;
     const cameraHeight=!crossing&&jump.airborne?eye()+jumpHeight:height+bob;
-    camera.position.set(x,Math.min(cameraHeight,Math.max(eye(),ground.headroom(x,z,upstairs,below))),z);
+    camera.position.set(x,Math.min(cameraHeight,Math.max(eye(),headroom())),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
     if(time>=climateUpdate){updateClimate();climateUpdate=time+.12;}
@@ -854,6 +1042,7 @@ async function start() {
     const label=route.length?"停下":below?"回到楼上":upstairs?"回到楼下":inside()?(byDesk()?"回到湖边":byShelf()?"走到工作台":"走近书架"):
       (Math.abs(x)<1.7&&z<8.5&&z>5.46?"推门进屋":"走到门口");
     if(label!==guideLabel){guide.textContent=label;guideLabel=label;}
+    clockStart.hidden=!insideLakeRoom()||!!route.length||clockOpen;
     guide.hidden=!!crossing||acrossLake;
     worldControls.classList.toggle("crossing",!!crossing);
     boatButton.hidden=!unlocked||!!crossing||!!route.length||(!acrossLake&&!atPier());
@@ -862,7 +1051,8 @@ async function start() {
     cellarGuide.hidden=!showStairs;
     shelfWrite.hidden=!(unlocked&&showStairs&&byShelf());
     if(stairsGuide.hidden===showStairs)stairsGuide.hidden=!showStairs;
-    renderer.render(scene,camera);
+    if(memoryWorld)memoryWorld.tick(lowMotion.matches?0:time);
+    renderer.render(memoryWorld?.scene||scene,camera);
   }
   const reticle=document.getElementById("reticle");
   status.hidden=true;worldControls.hidden=false;reticle.hidden=false;

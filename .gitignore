@@ -12,6 +12,7 @@
 /world/collection.mjs
 /world/desk.mjs
 /world/objects.mjs
+/world/memory-scenes.mjs
 /world/read.*
 /assets/*
 !/assets/first-light.webp

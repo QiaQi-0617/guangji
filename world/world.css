@@ -294,3 +294,44 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #lake-boat:hover { color:#fff4df; }
 
 #world-controls.crossing :is(.movement,.controls-hint) { visibility:hidden; }
+
+#clock-start {
+  padding:7px 4px;
+  border-bottom:1px solid #e9ca9a8c;
+  color:#ffe3ad;
+  white-space:nowrap;
+}
+#world.clock-ready { cursor:grab; }
+#world.clock-turning { cursor:grabbing; }
+#clock-tools {
+  position:absolute;
+  z-index:3;
+  left:50%;
+  bottom:max(15px,env(safe-area-inset-bottom));
+  width:max-content;
+  max-width:calc(100vw - 24px);
+  transform:translateX(-50%);
+  text-align:center;
+  color:#f3deba;
+  background:linear-gradient(155deg,#1e2433ef,#121824f5);
+  border:1px solid #cfb4835e;
+  border-radius:6px;
+  box-shadow:0 12px 45px #05091691;
+  padding:10px clamp(12px,3vw,24px);
+}
+#clock-status { margin:0 0 4px; font:500 1rem/1.4 var(--type); letter-spacing:.07em; }
+#clock-tools nav { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
+#clock-tools button { min-height:38px; padding:5px 10px; font-size:.85rem; }
+#clock-tools button:hover { color:#fff4d9; background:#b99b6326; }
+#world-controls.using-clock :is(.world-actions,.controls-hint,.movement) { visibility:hidden; }
+#world-controls.using-clock.visited-moment .movement { visibility:visible; }
+@media(pointer:coarse) { #clock-tools { bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px)); } }
+#moment-veil {
+  position:absolute;
+  inset:0;
+  z-index:1;
+  background:radial-gradient(ellipse at 50% 44%,#f6d59b9c 0%,#244670a6 37%,#070e21f7 77%);
+  opacity:0;
+  pointer-events:none;
+}
+#lakeside:has(#world.clock-ready) #reticle { visibility:hidden; }
