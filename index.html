@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=cedar">
-  <script src="world/session.js?v=cedar"></script>
-  <script type="module" src="world/world.mjs?v=cedar"></script>
+  <link rel="stylesheet" href="world/world.css?v=quill">
+  <script src="world/session.js?v=quill"></script>
+  <script type="module" src="world/world.mjs?v=quill"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
@@ -45,6 +45,7 @@
       <header class="book-bar">
         <button id="book-back" type="button" hidden>返回篇目</button>
         <a id="book-standalone" href="#" hidden>独立阅读</a>
+        <button id="continue-book" type="button" hidden>续写</button>
         <button id="close-book" type="button" aria-label="收回书本">合上</button>
       </header>
       <div id="book-jacket">
@@ -57,6 +58,22 @@
         <ul id="book-contents" aria-label="内容"></ul>
       </div>
       <div id="book-reading" hidden></div>
+    </dialog>
+    <dialog id="manuscript" aria-labelledby="manuscript-heading">
+      <header class="manuscript-bar">
+        <button id="manuscript-back" type="button" hidden>书架</button>
+        <h2 id="manuscript-heading">手稿</h2>
+        <button id="manuscript-close" type="button">合上</button>
+      </header>
+      <ul id="manuscript-index" hidden></ul>
+      <div id="manuscript-editor" hidden>
+        <input id="manuscript-title" type="text" placeholder="书名" aria-label="书名" maxlength="80" autocomplete="off">
+        <textarea id="manuscript-text" placeholder="从这里写起…" aria-label="正文" maxlength="500000"></textarea>
+      </div>
+      <footer class="manuscript-footer">
+        <button id="manuscript-create" type="button" hidden>新写一本</button>
+        <span id="manuscript-status" role="status"></span>
+      </footer>
     </dialog>
     <footer id="world-controls" hidden>
       <div class="movement" aria-label="行走控制">
@@ -78,6 +95,8 @@
             </div>
           </div>
         </details>
+        <button id="shelf-write" type="button" hidden>手稿</button>
+        <button id="cellar-guide" type="button" hidden>地下室</button>
         <button id="stairs-guide" type="button" hidden>上楼</button>
         <button id="guide" type="button">走到门口</button>
       </div>

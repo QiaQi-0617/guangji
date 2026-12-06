@@ -8,6 +8,8 @@ let session=null;
 let pending=null;
 let revision=0;
 
+importScripts("./world/manuscript-store.js");
+
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
 
@@ -62,7 +64,7 @@ async function unlock(code){
   const key=await crypto.subtle.deriveKey({
     name:"PBKDF2",hash:"SHA-256",iterations:rounds,
     salt:Uint8Array.from(salt.match(/../g),byte=>parseInt(byte,16))
-  },base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  },base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
   let files;
   try{files=await directory(key,box);}catch{return {error:"wrong"};}
   if(version!==revision)return {error:"locked"};
@@ -73,6 +75,7 @@ async function unlock(code){
   return {until};
 }
 async function lock(){
+  await manuscriptQueue;
   revision++;
   session=null;
   await stored("delete");
@@ -87,6 +90,7 @@ self.addEventListener("message",event=>{
     let result;
     try{
       if(type==="unlock"&&typeof code==="string")result=await unlock(code);
+      else if(typeof type==="string"&&type.startsWith("books:"))result=await manuscripts(type,code||{});
       else if(type==="lock")result=await lock();
       else result={until:(await active())?.until||0};
     }catch{result={error:"unavailable"};}

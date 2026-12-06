@@ -1,3 +1,4 @@
+import {stairwell} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
@@ -167,11 +168,13 @@ export function buildOutside(scene, material, solid) {
     shader.uniforms.seasonSnow=seasonSnow;
     shader.uniforms.seasonGreen=seasonGreen;
     shader.vertexShader=shader.vertexShader
-      .replace("#include <common>","#include <common>\n attribute float winterCover; attribute float wetBank; varying vec2 bankCover;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\n bankCover=vec2(winterCover,wetBank);");
+      .replace("#include <common>","#include <common>\n attribute float winterCover; attribute float wetBank; varying vec2 bankCover; varying vec2 bankPosition;")
+      .replace("#include <begin_vertex>","#include <begin_vertex>\n bankCover=vec2(winterCover,wetBank); bankPosition=position.xz;");
     shader.fragmentShader=shader.fragmentShader
-      .replace("#include <common>","#include <common>\n varying vec2 bankCover; uniform float seasonSnow; uniform float seasonGreen;")
+      .replace("#include <common>","#include <common>\n varying vec2 bankCover; varying vec2 bankPosition; uniform float seasonSnow; uniform float seasonGreen;")
       .replace("#include <color_fragment>",`#include <color_fragment>
+        if(bankPosition.x > ${stairwell.left} && bankPosition.x < ${stairwell.right} &&
+          bankPosition.y > ${stairwell.back} && bankPosition.y < ${stairwell.front}) discard;
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.83,.95,.52)+vec3(.035,.057,.013),seasonGreen*.72);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.53,.55,.53),bankCover.y*.81);
         float snow=smoothstep(.16,.91,bankCover.x)*seasonSnow*(1.-bankCover.y*.96);

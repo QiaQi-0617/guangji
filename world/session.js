@@ -61,7 +61,7 @@
     if(document.visibilityState==="visible"&&expiry&&Date.now()>=expiry)leave();
   });
   const ready=connect().catch(()=>{if(!home)leave();return false;});
-  window.cabinAccess={ready,close,async open(code){
+  window.cabinAccess={ready,close,books:(action,data)=>ask("books:"+action,data),async open(code){
     if(!service?.controller)return {error:"unsupported"};
     const result=await ask("unlock",code);
     if(result.until)monitor(result.until);

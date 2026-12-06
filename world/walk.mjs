@@ -1,21 +1,26 @@
+import {cellarElevation,cellarWalk,inCellarStairs} from "./cellar.mjs";
 import {loftFloor,loftLevel,loftWalk} from "./loft.mjs?v=cedar";
 
 export const isInside=(x,z)=>Math.abs(x)<6.36&&Math.abs(z)<5.52;
 
 export function terrain(outside,covered){
-  function canMove(x,z,above,px,pz,open){
+  function canMove(x,z,above,px,pz,open,below=false){
+    if(below)return cellarWalk(x,z,px,pz,true);
+    if(!above&&!cellarWalk(x,z,px,pz,false))return false;
     if((px<outside.shore(pz)+.55&&!outside.onDock(px,pz))||px>82||pz< -93||pz>85)return false;
     if(!open&&Math.abs(px)<1.03&&pz>5.29&&pz<5.98)return false;
     if(isInside(x,z)&&!loftWalk(x,z,px,pz,above))return false;
     if(above)return pz> -2.78&&(px<3.94||pz>-.045);
     return !covered.some(([lx,rx,lz,rz])=>px>lx-.23&&px<rx+.23&&pz>lz-.23&&pz<rz+.23);
   }
-  function eye(x,z,above){
+  function eye(x,z,above,below=false){
+    if(below)return cellarElevation(z,true)+1.64;
     if(outside.onDock(x,z))return 1.82;
     if(isInside(x,z))return loftFloor(x,z,above)+1.64;
     return 1.74+outside.landHeight(x,z);
   }
-  function headroom(x,z,above){
+  function headroom(x,z,above,below=false){
+    if(below&&!inCellarStairs(x,z))return -.44;
     if(Math.abs(x)>6.6||Math.abs(z)>5.9)return Infinity;
     if(!above&&x>.93&&x<4.93&&z> -3.98&&z<1.04)return 2.445;
     if(Math.abs(z-5.6)<.42&&Math.abs(x)<1.16)return 2.49;

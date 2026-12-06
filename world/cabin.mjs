@@ -1,3 +1,4 @@
+import {buildCellar,stairwell} from "./cellar.mjs";
 import {buildLoft} from "./loft.mjs?v=cedar";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
@@ -88,8 +89,16 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   for (const x of [-halfW,halfW]){
     for(const z of [-halfD,halfD]) block(m.trim,.31,h,.34,x,h/2,z);
   }
-  block(m.trim,13.28,.27,11.5,0,.03,0);
-  block(m.floor,12.74,.18,11.02,0,.15,0);
+  function floorPanels(mat,w,h,d,y) {
+    const {left,right,front,back}=stairwell;
+    for(const [x1,x2,z1,z2] of [
+      [-w/2,left,-d/2,d/2],[right,w/2,-d/2,d/2],
+      [left,right,-d/2,back],[left,right,front,d/2]
+    ])block(mat,x2-x1,h,z2-z1,(x1+x2)/2,y,(z1+z2)/2);
+  }
+  floorPanels(m.trim,13.28,.27,11.5,.03);
+  floorPanels(m.floor,12.74,.18,11.02,.15);
+  const cellar=buildCellar(room,m,box);
   for(const [w,h2,d,y,z] of [[2.75,.16,1.05,.12,6],[2.88,.13,.44,-.004,6.69]]) block(m.trim,w,h2,d,0,y,z);
 
   const roofSnow=[];
@@ -272,29 +281,56 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   for (const x of [.82,5.95])block(m.shelf,.18,3.14,.82,x,1.80,-4.94);
   for(const y of [.42,1.13,1.97,2.84,3.39])block(m.shelf,5.26,.12,.85,3.39,y,-4.94);
   const levels=[2.03,1.19,.48];
-  const visibleCourses=courses.length<=21?courses:[...courses.slice(0,20),{
-    title:"更多课堂笔记",href:"works/class-notes/core/",meta:`${courses.length} 门课`,books:[]
-  }];
-  visibleCourses.forEach((course,index)=>{
+  function shelve(course,index,kind="book",id) {
     const row=Math.floor(index/7);
     const col=index%7;
-    const x=1.28+col*.69;
     const {group,spine,height}=makeTome(course,index);
     const scale=row===2?.84:1;
     group.scale.setScalar(scale);
-    group.position.set(x,levels[row]+height*scale/2,-4.68+random()*.055);
+    group.position.set(1.28+col*.69,levels[row]+height*scale/2,-4.67);
     group.rotation.y=(random()-.5)*.12;
     group.userData.shelfZ=group.position.z;
+    Object.assign(spine.userData,{kind,manuscriptId:id});
     room.add(group);
-    clickable.push(spine);
-  });
-  // The bottom shelf takes the next seven volumes as the catalogue grows.
-  if(courses.length<=14){
-    for(const side of [-1,1]){
-      const x=3.37+side*2.28;
-      block(m.trim,.075,.35,.44,x,.664,-4.72);
-      block(m.trim,.24,.049,.46,x-side*.091,.51,-4.72);
+    return spine;
+  }
+  const visibleCourses=courses.length<=14?courses:[...courses.slice(0,13),{
+    title:"更多课堂笔记",href:"works/class-notes/core/",meta:`${courses.length} 门课`,books:[]
+  }];
+  visibleCourses.forEach((course,index)=>clickable.push(shelve(course,index)));
+  let written=[];
+  if (works) {
+    const journal=shelve({title:"手稿",books:[]},14,"manuscript-index");
+    journal.userData.action="翻开";
+    clickable.push(journal);
+  }
+  function shelveManuscripts(books) {
+    const old=new Map(written.map(spine=>[spine.userData.manuscriptId,spine]));
+    written=books.slice(0,6).map(({id,title},index)=>{
+      const label=title||"无题";
+      const previous=old.get(id);
+      if(previous?.userData.label===label){
+        old.delete(id);
+        previous.userData.tome.position.x=1.28+(index+1)*.69;
+        return previous;
+      }
+      const spine=shelve({title:label,books:[]},15+index,"manuscript",id);
+      spine.userData.action="续写";
+      return spine;
+    });
+    for(const spine of old.values()){
+      spine.userData.tome.removeFromParent();
+      const treated=new Set();
+      for(const part of spine.userData.tome.children){
+        if(part.geometry.attributes.position.count>24)part.geometry.dispose();
+        const material=part.material;
+        if(treated.has(material)||!material.bumpMap)continue;
+        material.map.dispose();
+        material.dispose();
+        treated.add(material);
+      }
     }
+    return written;
   }
   solid(.68,6.16,-5.45,-4.28);
 
@@ -314,8 +350,8 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
       ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+7,y);ctx.lineTo(x,y+8);ctx.lineTo(x-7,y);ctx.closePath();ctx.stroke();
     }
   });
-  const rug=new THREE.Mesh(new THREE.PlaneGeometry(4.65,5.15),new THREE.MeshStandardMaterial({map:woven,roughness:1}));
-  rug.rotateX(-Math.PI/2);rug.position.set(-1.31,.246,-.15);room.add(rug);
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(3.12,4.75),new THREE.MeshStandardMaterial({map:woven,roughness:1}));
+  rug.rotateX(-Math.PI/2);rug.position.set(-2.85,.246,-.15);room.add(rug);
 
   // Window bench and a small volume leading back to the complete anthology.
   block(m.shelf,1.03,.14,2.89,-5.47,.94,2.55);
@@ -354,5 +390,5 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
     lamp.intensity=26-daylight*18;
   }
   const warmWindow=new THREE.Color(0xffd6ac);
-  return {door,clickable,tick,lightInterior,updateClimate};
+  return {shelveManuscripts,cellar,door,clickable,tick,lightInterior,updateClimate};
 }
