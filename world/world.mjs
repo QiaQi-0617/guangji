@@ -1,4 +1,4 @@
-import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=dial";
+import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=joinery";
 import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";

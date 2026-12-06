@@ -1,3 +1,4 @@
+import {displayConsole,drapery,joinMillwork,lakeTextiles,opalLantern,roofingMillwork,seat,windowJoinery} from "./lake-craft.mjs?v=joinery";
 import {buildTimeRoom} from "./time-room.mjs?v=dial";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture,randomSource} from "./materials.mjs?v=timber";
@@ -61,6 +62,8 @@ function rail(parent,material,a,b,radius) {
 
 export function buildLakeHouse(scene,m) {
   const house = new THREE.Group();
+  const millwork = new THREE.Group();
+  house.add(millwork);
   const metal = new THREE.MeshStandardMaterial({color:0xc59865,metalness:.48,roughness:.45});
   const cedar = m.floor.clone();
   cedar.color.set(0x887b71);
@@ -71,8 +74,13 @@ export function buildLakeHouse(scene,m) {
     side:THREE.DoubleSide
   });
   const plaster = new THREE.MeshStandardMaterial({color:0x505867,roughness:.86});
-  const linen = new THREE.MeshStandardMaterial({color:0xf4d9b7,roughness:.9});
-  const velvet = new THREE.MeshStandardMaterial({color:0x606980,roughness:.92});
+  const {linen,velvet}=lakeTextiles();
+  const walnut=m.floor.clone();walnut.color.set(0x6d584e);walnut.roughness=.49;
+  const bead=m.floor.clone();bead.color.set(0x947259);bead.roughness=.47;
+  const consoleTop=m.earth.clone();consoleTop.color.set(0x637078);consoleTop.roughness=.66;
+  const opal=new THREE.MeshStandardMaterial({
+    color:0xf6dcbd,emissive:0xf4b971,emissiveIntensity:.69,roughness:.57,side:THREE.DoubleSide
+  });
   const lightColor = 0xffce98;
   const cabin = (mat,w,h,d,x,y,z) => block(house,mat,w,h,d,x,y,z);
   const deckW=deck.right-deck.left, deckD=deck.front-deck.back;
@@ -126,23 +134,9 @@ export function buildLakeHouse(scene,m) {
 
   const moonWindowZ=9.05;
   const timeRoom=buildTimeRoom(house,{east,west,sill,axis:moonWindowZ});
-  for(const z of [7.02, 11.08]){
-    const n=26, h=2.71, w=.67;
-    const folds=new THREE.PlaneGeometry(w,h,14,n);
-    const position=folds.attributes.position;
-    for(let i=0;i<position.count;i++){
-      const u=position.getX(i)/w+.5, v=position.getY(i)/h+.5;
-      const curve=(1-v)**2*.14;
-      position.setZ(i,.068*Math.sin(u*Math.PI*7)*(v+.25));
-      position.setX(i,position.getX(i)+curve*(z<moonWindowZ?-1:1));
-    }
-    folds.computeVertexNormals();
-    const material=linen.clone();material.side=THREE.DoubleSide;material.color.set(0xc8a987);
-    const cloth=new THREE.Mesh(folds,material);
-    cloth.rotation.y=Math.PI/2;
-    cloth.position.set(west+.27,1.92,z);
-    house.add(cloth);
-  }
+  drapery(millwork,linen,metal,walnut,west,7.02,-1);
+  drapery(millwork,linen,metal,walnut,west,11.08,1);
+  windowJoinery(millwork,walnut,bead,metal,{west,east,north,south,sill});
 
   const across=(north+south)/2;
   const rise=ridge-eave;
@@ -158,6 +152,7 @@ export function buildLakeHouse(scene,m) {
     }
   }
   cabin(m.trim,11.25,.18,.20,center,ridge,across);
+  roofingMillwork(millwork,m.slate,walnut,bead,{center,north,south,eave,ridge});
   for(const x of [west,east]){
     const shape=new THREE.Shape();
     shape.moveTo(-half+.48,0);shape.lineTo(half-.48,0);shape.lineTo(0,rise);shape.closePath();
@@ -174,11 +169,7 @@ export function buildLakeHouse(scene,m) {
 
   // Three quiet bays share one inlaid line through the room.
   for(const x of [-39.2,-41.95,-44.70]){
-    cabin(cedar,1.86,.115,.68,x,1.13,north+.54);
-    cabin(m.trim,1.56,.52,.42,x,.83,north+.52);
-    cabin(m.shelf,1.94,.06,.74,x,1.218,north+.54);
-    cabin(m.trim,.042,.53,.59,x-.50,.72,north+.5);
-    cabin(m.trim,.042,.53,.59,x+.50,.72,north+.5);
+    displayConsole(millwork,x,north+.54,walnut,bead,metal,consoleTop);
     cabin(metal,.014,.008,1.91,x,sill+.008,7.42);
     const marker=new THREE.Mesh(new THREE.CircleGeometry(.054,20),metal);
     marker.rotation.x=-Math.PI/2;
@@ -186,26 +177,22 @@ export function buildLakeHouse(scene,m) {
     house.add(marker);
   }
   cabin(metal,7.96,.008,.016,center+.17,sill+.008,8.43);
-  for(const x of [-44.25,-43.9,-40.8,-40.45]){
-    cabin(m.shelf,.22,.32,.90,x,.59,south-1.12);
-  }
   for(const x of [-44.08,-40.62]){
-    const seat=new THREE.Mesh(new RoundedBoxGeometry(1.19,.13,.86,2,.053),velvet);
-    seat.position.set(x,.814,south-1.13);
-    house.add(seat);
-    const back=new THREE.Mesh(new RoundedBoxGeometry(1.2,.52,.16,4,.077),linen);
-    back.position.set(x,1.07,south-.76);
-    back.rotation.x=-.13;
-    house.add(back);
-    cabin(m.trim,1.31,.13,.89,x,.716,south-1.12);
-    for(const arm of [-.632,.632]){
-      rail(house,m.shelf,[x+arm,.79,south-1.54],[x+arm,1.066,south-1.47],.030);
-      rail(house,m.shelf,[x+arm,1.066,south-1.47],[x+arm,1.191,south-.78],.040);
-    }
+    seat(millwork,{x,z:south-1.13,walnut,bead,brass:metal,velvet,linen});
   }
-  cabin(m.shelf,1.20,.1,.72,-42.37,.94,south-1.19);
-  for(const x of [-42.78,-41.96]){
-    cabin(m.trim,.1,.50,.11,x,.69,south-1.26);
+  const tableX=-42.37,tableZ=south-1.19;
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(.473,.443,.088,36),walnut);
+  top.position.set(tableX,.946,tableZ);
+  top.scale.z=.77;
+  house.add(top);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.448,.012,8,48),metal);
+  rim.rotation.x=-Math.PI/2;
+  rim.scale.y=.76;
+  rim.position.set(tableX,.970,tableZ);
+  house.add(rim);
+  for(const a of [Math.PI/2,Math.PI*1.21,Math.PI*1.79]){
+    rail(house,walnut,[tableX+.20*Math.cos(a),.925,tableZ+.17*Math.sin(a)],
+      [tableX+.352*Math.cos(a),.46,tableZ+.29*Math.sin(a)],.031);
   }
   const runnerTex=paintedTexture(320,184,(ctx,w,h)=>{
     const rng=randomSource(23);
@@ -233,27 +220,20 @@ export function buildLakeHouse(scene,m) {
   });
   const lamps=[];
   function lantern(parent,x,y,z,brightness,hang=false) {
-    if(hang)rail(parent,metal,[x,y+.24,z],[x,4.28,z],.016);
-    const shade=new THREE.CylinderGeometry(.11,.15,.32,6);
-    const core=new THREE.Mesh(shade,m.glow);
-    core.position.set(x,y,z);
-    parent.add(core);
-    for(const h of [-.18,.176])block(parent,metal,.30,.045,.30,x,y+h,z);
-    for(let i=0;i<6;i++){
-      const a=i*Math.PI/3;
-      rail(parent,metal,[x+.15*Math.cos(a),y-.17,z+.15*Math.sin(a)],
-        [x+.12*Math.cos(a),y+.17,z+.12*Math.sin(a)],.010);
-    }
+    opalLantern(parent,metal,walnut,opal,x,y,z,hang);
     const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,transparent:true,opacity:.8,depthWrite:false}));
-    glow.position.copy(core.position);glow.scale.set(1.65,1.65,1);
+    glow.position.set(x,y,z);glow.scale.set(1.65,1.65,1);
     parent.add(glow);
     const light=new THREE.PointLight(lightColor,brightness,6.4,2);
-    light.position.copy(core.position);parent.add(light);
+    light.position.set(x,y,z);parent.add(light);
     lamps.push({light,brightness,glow});
   }
   lantern(house,-42.08,3.44,10.75,10.5,true);
-  lantern(house,east+.05,2.43,10.51,8);
-  lantern(house,-42.37,1.15,south-1.17,2);
+  cabin(walnut,.043,.25,.105,east+.129,2.64,10.40);
+  rail(house,metal,[east+.15,2.70,10.40],[east+.31,2.70,10.40],.015);
+  rail(house,metal,[east+.31,2.70,10.40],[east+.31,2.64,10.40],.014);
+  lantern(house,east+.31,2.43,10.40,8);
+  lantern(house,-42.37,1.18,south-1.17,2);
   for(const [x,z] of [[-36.57,10.1],[-36.57,8.38]])cabin(m.trim,.16,.71,.16,x,.42,z);
 
   const reflectionMap=paintedTexture(220,360,(ctx,w,h)=>{
@@ -276,6 +256,7 @@ export function buildLakeHouse(scene,m) {
   waterGlow.position.set(east+.80,-.342,12.33);
   waterGlow.rotation.x=-Math.PI/2;
   house.add(waterGlow);
+  joinMillwork(millwork);
   scene.add(house);
   function tick(time,daylight,hour,depth) {
     timeRoom.tick(time,daylight,hour,depth);
@@ -291,39 +272,58 @@ export function buildLakeHouse(scene,m) {
 
 export function buildFerry(scene,m) {
   const boat=new THREE.Group();
-  const hull=new THREE.MeshStandardMaterial({color:0x4e3030,roughness:.6});
+  const hull=m.wall.clone();
+  hull.color.set(0x563735);
+  hull.roughness=.67;
+  hull.side=THREE.DoubleSide;
   const rim=new THREE.MeshStandardMaterial({color:0xa97755,roughness:.53});
   const sections=26;
   const profile=(t)=>.73*Math.pow(Math.sin(Math.PI*t),.66)*(.94+.13*t);
   const bottom=(t)=>.055+.19*Math.pow(Math.abs(t-.48)*2,3);
   const top=(t)=>.56+.23*(t**4)+.13*((1-t)**4);
   for(const side of [-1,1]){
-    const points=[],indices=[];
+    const points=[],indices=[],uvs=[],gunwale=[];
     for(let i=0;i<=sections;i++){
       const t=i/sections,z=(t-.5)*3.67;
       const w=profile(t)*side;
       points.push(w*.36,bottom(t),z,w*.83,top(t)*.72,z,w,top(t),z);
+      uvs.push(t*1.22,0,t*1.22,.48,t*1.22,.92);
+      gunwale.push(new THREE.Vector3(w,top(t),z));
       if(i===0)continue;
       const j=(i-1)*3;
       indices.push(j,j+1,j+3,j+1,j+4,j+3,j+1,j+2,j+4,j+2,j+5,j+4);
-      const prev=(i-1)/sections;
-      rail(boat,rim,[profile(prev)*side,top(prev), (prev-.5)*3.67],[w,top(t),z],.033);
     }
     const geo=new THREE.BufferGeometry();
     geo.setIndex(indices);
     geo.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+    geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
     geo.computeVertexNormals();
-    hull.side=THREE.DoubleSide;
     boat.add(new THREE.Mesh(geo,hull));
-    const oar=block(boat,m.trim,.038,.034,1.5,side*.60,.64,-.33);
+    const rimPath=new THREE.CatmullRomCurve3(gunwale);
+    boat.add(new THREE.Mesh(new THREE.TubeGeometry(rimPath,54,.036,8,false),rim));
+    const oar=new THREE.Group();
+    oar.position.set(side*.60,.64,-.32);
     oar.rotation.y=side*.19;
+    boat.add(oar);
+    rail(oar,m.trim,[0,0,-.81],[0,0,.56],.019);
+    const blade=new THREE.Mesh(new RoundedBoxGeometry(.144,.031,.39,2,.013),m.shelf);
+    blade.position.z=-.75;
+    oar.add(blade);
+    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.029,.029,.061,10),rim);
+    cuff.rotation.x=Math.PI/2;
+    cuff.position.z=.15;
+    oar.add(cuff);
   }
   for(let i=0;i<sections;i++){
     const t=(i+.5)/sections;
     block(boat,hull,Math.max(.09,profile(t)*1.08),.046,3.68/sections,0,bottom(t)+.027,(t-.5)*3.67);
   }
   for(let i=0;i<9;i++)block(boat,m.shelf,.92,.06,.25,0,.195,-.995+i*.245);
-  for(const z of [-.72,.55])block(boat,m.floor,1.22,.085,.30,0,.49,z);
+  for(const z of [-.72,.55]){
+    const bench=new THREE.Mesh(new RoundedBoxGeometry(1.22,.079,.30,1,.029),m.floor);
+    bench.position.set(0,.49,z);
+    boat.add(bench);
+  }
   block(boat,m.iron,.21,.055,.21,.0,.67,1.15);
   block(boat,m.glow,.14,.21,.14,0,.80,1.15);
   block(boat,m.iron,.20,.051,.20,.0,.933,1.15);
