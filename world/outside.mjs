@@ -1,97 +1,16 @@
+import {buildRidges,skyVertex,skyFragment,waterVertex,waterFragment} from "./landscape-light.mjs?v=fourseasons";
 import {stairwell} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
 import {buildBankTrees} from "./trees.mjs?v=cedar";
 
-const skyVertex = `
-  varying vec3 direction;
-  void main() {
-    direction=position;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }
-`;
-const skyFragment = `
-  uniform float day;
-  uniform float dusk;
-  uniform vec3 skyLight;
-  varying vec3 direction;
-  float hash(vec2 p){
-    return fract(sin(dot(p,vec2(124.1,317.7)))*43758.54);
-  }
-  float softNoise(vec2 p){
-    vec2 cell=floor(p), f=fract(p);
-    f=f*f*(3.-2.*f);
-    return mix(mix(hash(cell),hash(cell+vec2(1.,0.)),f.x),mix(hash(cell+vec2(0.,1.)),hash(cell+vec2(1.,1.)),f.x),f.y);
-  }
-  void main() {
-    vec3 d=normalize(direction);
-    vec3 zenith=mix(vec3(.018,.034,.077),vec3(.098,.270,.54),day);
-    vec3 horizon=mix(vec3(.102,.156,.252),vec3(.60,.73,.82),day);
-    float highlight=max(0.,dot(d,skyLight));
-    float warm=pow(highlight,9.)*exp(-abs(d.y-.025)*7.)*dusk;
-    vec3 color=mix(horizon,zenith,smoothstep(-.04,.76,d.y));
-    color+=warm*vec3(.42,.19,.081);
-    color+=pow(highlight,60.)*mix(vec3(.042,.064,.118),vec3(.29,.19,.08),max(day,dusk));
-    color+=smoothstep(.99978,.99994,highlight)*mix(vec3(.56,.72,.89),vec3(1.,.83,.55),max(day,dusk));
-    float haze=exp(-abs(d.y-.037-.012*sin(d.x*8.+d.z*4.3))*48.);
-    color+=haze*vec3(.038,.048,.059)*(.5+warm);
-    vec2 cloudUV=vec2(atan(d.x,-d.z)*3.9,d.y*31.);
-    float cloud=softNoise(cloudUV)+.40*softNoise(cloudUV*2.1)+.16*softNoise(cloudUV*5.);
-    float wisps=smoothstep(.76,1.24,cloud)*smoothstep(.025,.10,d.y)*(1.-smoothstep(.22,.44,d.y));
-    color+=wisps*(vec3(.020,.029,.046)+warm*vec3(.27,.098,.029)+day*.038);
-    gl_FragColor=vec4(color,1.);
-    #include <colorspace_fragment>
-  }
-`;
-
-const waterVertex = `
-  varying vec3 lakePoint;
-  void main(){
-    vec4 world=modelMatrix*vec4(position,1.);
-    lakePoint=world.xyz;
-    gl_Position=projectionMatrix*viewMatrix*world;
-  }
-`;
-const waterFragment = `
-  uniform float time;
-  uniform float day;
-  uniform float dusk;
-  uniform float wind;
-  uniform vec3 skyLight;
-  varying vec3 lakePoint;
-  void main(){
-    vec2 p=lakePoint.xz;
-    vec3 look=normalize(lakePoint-cameraPosition);
-    float distant=1.-exp(-.009*distance(lakePoint,cameraPosition));
-    float beach=-10.4+sin(p.y*.055)*1.6+sin(p.y*.13)*.66+.29*sin(p.y*.41)+.13*cos(p.y*.91);
-    float offshore=max(0.,beach+.30-p.x);
-    float phase=time*(.68+wind*.72);
-    float wave=.49*sin(.7*p.x+.19*p.y+phase*.52)+.35*sin(.22*p.x-.36*p.y-phase*.44);
-    float film=.4*sin(3.6*p.x-.23*p.y+phase*.81)+.4*sin(1.23*p.x+.6*p.y-phase*.51);
-    float gloss=pow(clamp(.44+wave*.34+film*.16,0.,1.),3.);
-    float horizon=pow(max(0.,1.-abs(look.y)),8.);
-    float beam=pow(max(0.,dot(normalize(look.xz),normalize(skyLight.xz))),24.);
-    vec3 deep=mix(vec3(.016,.031,.054),vec3(.055,.165,.198),day);
-    vec3 farColor=mix(vec3(.099,.149,.226),vec3(.256,.423,.499),day);
-    vec3 water=mix(deep,farColor,horizon*.90);
-    float shoal=exp(-max(0.,offshore)*.51)*(1.-horizon*.81);
-    vec3 pebbleColor=mix(vec3(.060,.064,.066),vec3(.135,.185,.156),day);
-    water=mix(water,pebbleColor,shoal*(.66+.15*wave));
-    water+=gloss*mix(vec3(.033,.050,.074),vec3(.14,.23,.27),day)*(1.-distant*.71);
-    water+=beam*gloss*mix(vec3(.055,.081,.126),vec3(.52,.23,.092),dusk)*(.38+.62*horizon);
-    float edge=exp(-abs(offshore-.11-.14*sin(phase*1.25+p.y*.43))*9.);
-    water+=edge*(.018+.024*day)*(.48+.52*sin(p.y*2.4+phase));
-    gl_FragColor=vec4(water,1.);
-    #include <colorspace_fragment>
-  }
-`;
-
 export function buildOutside(scene, material, solid) {
   const random = randomSource(3835);
   const colors={
-    day:{value:0},dusk:{value:0},wind:{value:.4},
-    skyLight:{value:new THREE.Vector3(-.58,.06,-.81)}
+    day:{value:0},dusk:{value:0},dawn:{value:0},autumn:{value:0},wind:{value:.4},time:{value:0},
+    skyLight:{value:new THREE.Vector3(-.58,.06,-.81)},
+    moonLight:{value:new THREE.Vector3(-.98,.18,.04)}
   };
   const seasonSnow={value:1}, seasonGreen={value:0};
   const sky = new THREE.Mesh(new THREE.SphereGeometry(420,24,12),new THREE.ShaderMaterial({
@@ -114,7 +33,7 @@ export function buildOutside(scene, material, solid) {
   scene.add(starsMesh);
 
   const lake = new THREE.Mesh(new THREE.PlaneGeometry(370,500),new THREE.ShaderMaterial({
-    vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:{...colors,time:{value:0}}
+    vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:colors
   }));
   lake.rotation.x=-Math.PI/2;
   lake.position.set(-177,-.36,-36);
@@ -167,15 +86,18 @@ export function buildOutside(scene, material, solid) {
   material.ground.onBeforeCompile=shader=>{
     shader.uniforms.seasonSnow=seasonSnow;
     shader.uniforms.seasonGreen=seasonGreen;
+    shader.uniforms.seasonAutumn=colors.autumn;
     shader.vertexShader=shader.vertexShader
       .replace("#include <common>","#include <common>\n attribute float winterCover; attribute float wetBank; varying vec2 bankCover; varying vec2 bankPosition;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\n bankCover=vec2(winterCover,wetBank); bankPosition=position.xz;");
     shader.fragmentShader=shader.fragmentShader
-      .replace("#include <common>","#include <common>\n varying vec2 bankCover; varying vec2 bankPosition; uniform float seasonSnow; uniform float seasonGreen;")
+      .replace("#include <common>","#include <common>\n varying vec2 bankCover; varying vec2 bankPosition; uniform float seasonSnow; uniform float seasonGreen; uniform float seasonAutumn;")
       .replace("#include <color_fragment>",`#include <color_fragment>
         if(bankPosition.x > ${stairwell.left} && bankPosition.x < ${stairwell.right} &&
           bankPosition.y > ${stairwell.back} && bankPosition.y < ${stairwell.front}) discard;
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.83,.95,.52)+vec3(.035,.057,.013),seasonGreen*.72);
+        float dryLeaves=smoothstep(.48,.82,bankCover.x)*(1.-bankCover.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.23,.83,.58)+vec3(.032,.014,.005),dryLeaves*seasonAutumn*.52);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.53,.55,.53),bankCover.y*.81);
         float snow=smoothstep(.16,.91,bankCover.x)*seasonSnow*(1.-bankCover.y*.96);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.29+vec3(.48,.53,.60),snow*.81);
@@ -253,23 +175,7 @@ export function buildOutside(scene, material, solid) {
   stones.castShadow=true;stones.receiveShadow=true;
   scene.add(stones);
 
-  const mountains=[];
-  for(let layer=0;layer<3;layer++){
-    const vertices=[], faces=[];
-    for(let n=0;n<=52;n++){
-      const angle=2.68+n/52*3.52;
-      const radius=115+layer*65;
-      const peak=5+layer*4+random()*2.1+9*Math.sin(n*.26+layer*.4)**2+8*Math.sin(n*.13+layer*.7)**2;
-      vertices.push(radius*Math.cos(angle),-1,radius*Math.sin(angle)-44);
-      const blend=THREE.MathUtils.smoothstep(Math.min(n,52-n),0,6);
-      vertices.push((radius+7)*Math.cos(angle),-1+(1+peak)*blend,(radius+7)*Math.sin(angle)-44);
-      if(n>0)faces.push(n*2-2,n*2,n*2-1,n*2-1,n*2,n*2+1);
-    }
-    const ridges=new THREE.BufferGeometry();
-    ridges.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));ridges.setIndex(faces);ridges.computeVertexNormals();
-    const ridge=new THREE.Mesh(ridges,new THREE.MeshBasicMaterial({side:THREE.DoubleSide,fog:false}));
-    ridge.userData.layer=layer;scene.add(ridge);mountains.push(ridge);
-  }
+  buildRidges(scene,colors,seasonSnow);
 
   const bankTrees=buildBankTrees(scene,landHeight,solid);
   const trunks=[], foliage=[], snowCaps=[], branchRows=[];
@@ -396,20 +302,19 @@ export function buildOutside(scene, material, solid) {
     });
     snowGeometry.attributes.position.needsUpdate=true;
   }
-  const nightRidges=[0x182435,0x233348,0x36465b].map(n=>new THREE.Color(n));
-  const dayRidges=[0x436172,0x627d91,0x8e9daf].map(n=>new THREE.Color(n));
   const reedGold=new THREE.Color(0xa48967),reedGreen=new THREE.Color(0x657f54);
-  function updateClimate(climate,lightDirection){
-    const {daylight,twilight,wind,snow:cover,warmth,autumn}=climate;
+  function updateClimate(climate,sunDirection,moonDirection){
+    const {daylight,twilight,dawn,wind,snow:cover,warmth,autumn}=climate;
     colors.day.value=daylight;colors.dusk.value=twilight;colors.wind.value=wind;
-    colors.skyLight.value.copy(lightDirection);
+    colors.dawn.value=dawn;colors.autumn.value=autumn;
+    colors.skyLight.value.copy(sunDirection);
+    colors.moonLight.value.copy(moonDirection);
     starsMesh.material.opacity=Math.pow(1-daylight,2)*.84;
     starsMesh.visible=starsMesh.material.opacity>.025;
     seasonSnow.value=cover;seasonGreen.value=(1-cover)*(.80-autumn*.44);
     pineSnow.visible=cover>.075;pineSnow.material.opacity=.92*cover;
     snow.visible=cover>.41;snow.material.opacity=cover*.60;
     reedsMesh.material.color.copy(reedGold).lerp(reedGreen,Math.min(1,warmth*4)*(1-autumn));
-    mountains.forEach(({material},index)=>material.color.copy(nightRidges[index]).lerp(dayRidges[index],daylight));
     bankTrees.update(climate);
   }
   return {water:lake.material.uniforms.time, shore, landHeight, dock, onDock, clickable:[tube], updateSnow, updateClimate};

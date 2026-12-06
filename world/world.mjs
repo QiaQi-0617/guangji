@@ -3,14 +3,14 @@ import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
 import {worldMaterials} from "./materials.mjs?v=timber";
-import {buildOutside} from "./outside.mjs?v=quill";
+import {buildOutside} from "./outside.mjs?v=fourseasons";
 import {buildCabin} from "./cabin.mjs?v=quill";
 import {terrain,findWalk,isInside,jumper} from "./walk.mjs?v=quill";
 import {destinations,places} from "./places.mjs?v=cedar";
 
 import {loftLanding,loftLevel,stairBase} from "./loft.mjs?v=cedar";
 
-import {worldClock} from "./climate.mjs?v=cedar";
+import {periods,seasonNames,worldClock} from "./climate.mjs?v=fourseasons";
 
 const page = document.getElementById("world");
 const status = document.getElementById("loading");
@@ -188,13 +188,45 @@ async function start() {
   try { storage=localStorage; }catch { /* The clock can run in memory. */ }
   const worldTime=worldClock(storage);
   const weatherTitle=document.getElementById("weather-title");
-  const timeButtons=[...document.querySelectorAll("[data-hour]")];
+  const climateGrid=document.getElementById("climate-options");
+  const climateTable=document.createElement("table");
+  climateTable.setAttribute("aria-label","四季与时辰");
+  const headings=climateTable.createTHead().insertRow();
+  headings.append(document.createElement("td"));
+  for(const {name} of periods){
+    const heading=document.createElement("th");
+    heading.scope="col";
+    heading.textContent=name;
+    headings.append(heading);
+  }
+  const timeButtons=[];
+  const seasons=climateTable.createTBody();
+  for(const [season,name] of seasonNames.entries()){
+    const row=seasons.insertRow();
+    const heading=document.createElement("th");
+    heading.scope="row";
+    heading.textContent=name;
+    row.append(heading);
+    for(const [period,{name:periodName,hour}] of periods.entries()){
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=["晨","昼","暮","夜"][period];
+      button.dataset.season=season;
+      button.dataset.hour=hour;
+      button.setAttribute("aria-label",name+periodName);
+      row.insertCell().append(button);
+      timeButtons.push({button,season,period});
+    }
+  }
+  climateGrid.append(climateTable);
   const direction=new THREE.Vector3();
+  const sunDirection=new THREE.Vector3();
+  const moonDirection=new THREE.Vector3();
   const daylightColor=new THREE.Color(0xffe6c6), duskColor=new THREE.Color(0xffaf75);
   const skyDay=new THREE.Color(0xb9dafa), fogDay=new THREE.Color(0x96afc4);
   let climateUpdate=-1, shadowUpdate=-1000, conditions=null;
-  for(const button of timeButtons)button.addEventListener("click",()=>{
-    worldTime.time(Number(button.dataset.hour));
+  for(const {button,season,period} of timeButtons)button.addEventListener("click",()=>{
+    worldTime.time(season,period);
     updateClimate(true);
     weatherTitle.parentElement.open=false;
     page.focus({preventScroll:true});
@@ -737,17 +769,17 @@ async function start() {
   function updateClimate(immediate=false){
     const next=worldTime.read();
     if(!conditions)conditions={...next};
-    const blend=lowMotion.matches?1:.25;
-    for(const key of ["daylight","twilight","wind","snow","warmth","bloom","foliage","autumn","elevation"]){
+    const blend=immediate||lowMotion.matches?1:.25;
+    for(const key of ["daylight","twilight","dawn","wind","snow","warmth","bloom","foliage","autumn","elevation"]){
       conditions[key]+=(next[key]-conditions[key])*blend;
     }
     conditions.season=next.season;conditions.hour=next.hour;
     conditions.angle+=angleDifference(next.angle,conditions.angle)*blend;
     const {daylight,twilight,angle,elevation}=conditions;
-    const solar=Math.max(-.03,elevation);
-    const lunar=Math.max(.045,-elevation*.71);
-    const lightWeight=THREE.MathUtils.smoothstep(daylight,.02,.26);
-    direction.set(Math.cos(angle)*.60-.65,THREE.MathUtils.lerp(lunar,solar,lightWeight),-.82+lightWeight*1.80*Math.max(0,elevation)**2).normalize();
+    sunDirection.set(.92*Math.cos(angle),elevation,-.38).normalize();
+    moonDirection.set(-.99,.148+Math.max(0,-elevation)*.017,-.102+Math.cos(angle)*.22).normalize();
+    const lightWeight=THREE.MathUtils.smoothstep(daylight,.03,.42);
+    direction.copy(moonDirection).lerp(sunDirection,lightWeight).normalize();
     moon.position.copy(direction).multiplyScalar(27);
     moon.color.set(0x9fbbf5).lerp(daylightColor,daylight).lerp(duskColor,twilight*.50);
     moon.intensity=.52+daylight*2.35+twilight*.32;
@@ -755,13 +787,16 @@ async function start() {
     skyFill.groundColor.set(0x584a47).lerp(duskColor,daylight*.28+twilight*.10);
     skyFill.intensity=.94+daylight*.81;
     scene.fog.color.set(0x26364e).lerp(fogDay,daylight);
-    outside.updateClimate(conditions,direction);
+    outside.updateClimate(conditions,sunDirection,moonDirection);
     cabin.updateClimate(conditions);
     if(immediate || time-shadowUpdate>5){
       shadowUpdate=time;moon.shadow.needsUpdate=true;
     }
     if(weatherTitle.textContent!==next.label)weatherTitle.textContent=next.label;
-    timeButtons.forEach((button,index)=>button.setAttribute("aria-pressed",String(index===next.season)));
+    for(const {button,season,period} of timeButtons){
+      const pressed=String(season===next.season&&period===next.period);
+      if(button.getAttribute("aria-pressed")!==pressed)button.setAttribute("aria-pressed",pressed);
+    }
   }
   function animatePickup(){
     const {group,lifted,position,rotation,scale,start,data}=pickup;

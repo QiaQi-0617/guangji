@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=joinery">
-  <script src="world/session.js?v=joinery"></script>
-  <script type="module" src="world/world.mjs?v=joinery"></script>
+  <link rel="stylesheet" href="world/world.css?v=fourseasons">
+  <script src="world/session.js?v=fourseasons"></script>
+  <script type="module" src="world/world.mjs?v=fourseasons"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
@@ -88,12 +88,7 @@
       <div class="world-actions">
         <details class="climate-control">
           <summary id="weather-title">秋 · 暮色</summary>
-          <div class="climate-options">
-            <div role="group" aria-label="时辰与季节">
-              <button type="button" data-hour="6">春晨</button><button type="button" data-hour="12">夏昼</button>
-              <button type="button" data-hour="18">秋暮</button><button type="button" data-hour="0">冬夜</button>
-            </div>
-          </div>
+          <div class="climate-options" id="climate-options"></div>
         </details>
         <button id="shelf-write" type="button" hidden>手稿</button>
         <button id="cellar-guide" type="button" hidden>地下室</button>

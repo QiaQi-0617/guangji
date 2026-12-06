@@ -18,7 +18,7 @@
 - 湖岸与木屋材质来自 Poly Haven 的 [Dark Planks](https://polyhaven.com/a/dark_planks)、[Wood Floor Worn](https://polyhaven.com/a/wood_floor_worn)、[Rock Boulder Dry](https://polyhaven.com/a/rock_boulder_dry)、[Roof Slates 03](https://polyhaven.com/a/roof_slates_03) 和 [Rocks Ground 02](https://polyhaven.com/a/rocks_ground_02)。均为 CC0，色彩和法线贴图缩小到 768 像素。
 - Three.js 0.160.1 与所用加载器遵循 [MIT 许可证](vendor/LICENSE)。
 
-湖边的一天持续 12 分钟。春晨、夏昼、秋暮和冬夜沿同一条太阳轨迹渐变。右下角可跳到指定时辰，随后继续流转。岸边落叶树在 `trees.mjs` 建模。窗边工作台在 `desk.mjs`，新增研究可以继续使用桌上物件的链接与预览。阁楼、楼梯和楼层通行范围在 `loft.mjs`。课程书目通过 `read.html` 在木屋内翻阅 PDF，也保留各篇原有的独立阅读地址。
+湖边的一天持续 12 分钟。每个季节经历完整的晨曦、白昼、暮色和夜色，四季沿同一条昼夜轨迹流转。右下角可以跳到十六种组合之一，时间随后继续流转。岸边落叶树在 `trees.mjs` 建模。窗边工作台在 `desk.mjs`，新增研究可以继续使用桌上物件的链接与预览。阁楼、楼梯和楼层通行范围在 `loft.mjs`。课程书目通过 `read.html` 在木屋内翻阅 PDF，也保留各篇原有的独立阅读地址。
 
 
 “寻路”沿可行走的路径去往室内外十处地点。键盘按住 Shift 疾跑，空格跳跃。触屏点“跑”切换速度，点“跳”起跳。行走、楼层通行和跳跃高度计算在 `walk.mjs`。
