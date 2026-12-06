@@ -1,4 +1,4 @@
-import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=lantern";
+import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=dial";
 import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
@@ -311,8 +311,8 @@ async function start() {
     crossing=null;
     acrossLake=!!to;
     if(acrossLake){
-      route=[houseView,[-38.32,8.87]];
-      onArrival=()=>face(-43.65,1.80,9.04);
+      route=[houseView,timeRoomView];
+      onArrival=()=>face(-46.75,1.94,9.05);
     }else trip.after?.();
   }
   function visit(destination){
@@ -801,7 +801,7 @@ async function start() {
     cabin.lightInterior(!software && !compact && inside());
     cabin.tick(lowMotion.matches?0:time);
     things.tick(lowMotion.matches?0:time,conditions.hour);
-    lakeHouse?.tick(lowMotion.matches?0:time,conditions.daylight);
+    lakeHouse?.tick(lowMotion.matches?0:time,conditions.daylight,conditions.hour,x);
     if(ferry&&!crossing){
       const docked=acrossLake?1:0;
       ferry.place(docked,lowMotion.matches?0:time,false,ferryPose(docked).heading);

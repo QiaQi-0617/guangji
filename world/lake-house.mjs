@@ -1,3 +1,4 @@
+import {buildTimeRoom} from "./time-room.mjs?v=dial";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture,randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
@@ -5,7 +6,8 @@ import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
 export const embark = {name:"湖心小屋",position:[-18.77,14.36],lookAt:[-39,1.63,10.44]};
 export const lakeHouseFloor = .44;
 export const landing = [-36.06,9.24];
-export const houseView = [-37.72,9.24];
+export const houseView = [-37.75,9.24];
+export const timeRoomView = [-39.38,9.22];
 const center = -42;
 const north = 5.15;
 const south = 12.95;
@@ -61,16 +63,16 @@ export function buildLakeHouse(scene,m) {
   const house = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({color:0xc59865,metalness:.48,roughness:.45});
   const cedar = m.floor.clone();
-  cedar.color.set(0xa47c64);
+  cedar.color.set(0x887b71);
   const lacquer = m.wall.clone();
-  lacquer.color.set(0x604149);
+  lacquer.color.set(0x3f4147);
   const glass = new THREE.MeshPhysicalMaterial({
     color:0xb8e4e5,metalness:.2,roughness:.19,opacity:.105,transparent:true,depthWrite:false,
     side:THREE.DoubleSide
   });
-  const plaster = new THREE.MeshStandardMaterial({color:0xa18e82,roughness:.86});
+  const plaster = new THREE.MeshStandardMaterial({color:0x505867,roughness:.86});
   const linen = new THREE.MeshStandardMaterial({color:0xf4d9b7,roughness:.9});
-  const velvet = new THREE.MeshStandardMaterial({color:0x815360,roughness:.92});
+  const velvet = new THREE.MeshStandardMaterial({color:0x606980,roughness:.92});
   const lightColor = 0xffce98;
   const cabin = (mat,w,h,d,x,y,z) => block(house,mat,w,h,d,x,y,z);
   const deckW=deck.right-deck.left, deckD=deck.front-deck.back;
@@ -119,20 +121,13 @@ export function buildLakeHouse(scene,m) {
   cabin(m.trim,.23,.25,south-north,east,3.41,(north+south)/2);
   cabin(lacquer,.19,.6,south-north,west,.74,(north+south)/2);
   for(const z of [north,6.96,11.24,south])cabin(m.trim,.25,3.05,.16,west,1.98,z);
-  cabin(glass,.028,2.4,south-north,west,2.24,(north+south)/2);
+  cabin(glass,.028,3.15,south-north,west,1.99,(north+south)/2);
   cabin(m.shelf,.25,.12,south-north,west,1.045,(north+south)/2);
 
-  // A circular oak frame at the far end holds the long view across the water.
   const moonWindowZ=9.05;
-  const moonWindowY=2.12;
-  for(const [radius,thickness,material] of [[1.21,.078,m.trim],[1.10,.020,metal]]){
-    const frame = new THREE.Mesh(new THREE.TorusGeometry(radius,thickness,9,80),material);
-    frame.rotation.y=Math.PI/2;
-    frame.position.set(west+.155,moonWindowY,moonWindowZ);
-    house.add(frame);
-  }
+  const timeRoom=buildTimeRoom(house,{east,west,sill,axis:moonWindowZ});
   for(const z of [7.02, 11.08]){
-    const n=26, h=2.42, w=.53;
+    const n=26, h=2.71, w=.67;
     const folds=new THREE.PlaneGeometry(w,h,14,n);
     const position=folds.attributes.position;
     for(let i=0;i<position.count;i++){
@@ -145,7 +140,7 @@ export function buildLakeHouse(scene,m) {
     const material=linen.clone();material.side=THREE.DoubleSide;material.color.set(0xc8a987);
     const cloth=new THREE.Mesh(folds,material);
     cloth.rotation.y=Math.PI/2;
-    cloth.position.set(west+.27,2.06,z);
+    cloth.position.set(west+.27,1.92,z);
     house.add(cloth);
   }
 
@@ -198,11 +193,15 @@ export function buildLakeHouse(scene,m) {
     const seat=new THREE.Mesh(new RoundedBoxGeometry(1.19,.13,.86,2,.053),velvet);
     seat.position.set(x,.814,south-1.13);
     house.add(seat);
-    const back=new THREE.Mesh(new RoundedBoxGeometry(1.2,.46,.14,2,.065),linen);
+    const back=new THREE.Mesh(new RoundedBoxGeometry(1.2,.52,.16,4,.077),linen);
     back.position.set(x,1.07,south-.76);
     back.rotation.x=-.13;
     house.add(back);
     cabin(m.trim,1.31,.13,.89,x,.716,south-1.12);
+    for(const arm of [-.632,.632]){
+      rail(house,m.shelf,[x+arm,.79,south-1.54],[x+arm,1.066,south-1.47],.030);
+      rail(house,m.shelf,[x+arm,1.066,south-1.47],[x+arm,1.191,south-.78],.040);
+    }
   }
   cabin(m.shelf,1.20,.1,.72,-42.37,.94,south-1.19);
   for(const x of [-42.78,-41.96]){
@@ -210,9 +209,9 @@ export function buildLakeHouse(scene,m) {
   }
   const runnerTex=paintedTexture(320,184,(ctx,w,h)=>{
     const rng=randomSource(23);
-    ctx.fillStyle="#745256";ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#40465a";ctx.fillRect(0,0,w,h);
     for(let i=0;i<9000;i++){
-      ctx.fillStyle=i%2?"#b9817138":"#3a2a3e44";
+      ctx.fillStyle=i%2?"#9a97b54f":"#2823316b";
       ctx.fillRect(rng()*w,rng()*h,2,1);
     }
     for(const margin of [7,14,24]){
@@ -220,10 +219,10 @@ export function buildLakeHouse(scene,m) {
       ctx.strokeRect(margin,margin,w-margin*2,h-margin*2);
     }
   });
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.60,2.60),
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4.60,1.46),
     new THREE.MeshStandardMaterial({map:runnerTex,roughness:1}));
   rug.rotation.x=-Math.PI/2;
-  rug.position.set(-42.38,sill+.009,10.98);
+  rug.position.set(-42.38,sill+.019,11.69);
   house.add(rug);
 
   const halo=paintedTexture(96,96,(ctx,w,h)=>{
@@ -252,8 +251,7 @@ export function buildLakeHouse(scene,m) {
     light.position.copy(core.position);parent.add(light);
     lamps.push({light,brightness,glow});
   }
-  lantern(house,-41.96,2.87,9.52,15,true);
-  lantern(house,-44.65,2.68,9.16,9,true);
+  lantern(house,-42.08,3.44,10.75,10.5,true);
   lantern(house,east+.05,2.43,10.51,8);
   lantern(house,-42.37,1.15,south-1.17,2);
   for(const [x,z] of [[-36.57,10.1],[-36.57,8.38]])cabin(m.trim,.16,.71,.16,x,.42,z);
@@ -279,7 +277,8 @@ export function buildLakeHouse(scene,m) {
   waterGlow.rotation.x=-Math.PI/2;
   house.add(waterGlow);
   scene.add(house);
-  function tick(time,daylight) {
+  function tick(time,daylight,hour,depth) {
+    timeRoom.tick(time,daylight,hour,depth);
     for(const [i,{light,brightness,glow}] of lamps.entries()){
       const flicker=1+.038*Math.sin(time*3.8+i*.87)+.025*Math.sin(time*5.1+i);
       light.intensity=brightness*flicker*(1-daylight*.57);

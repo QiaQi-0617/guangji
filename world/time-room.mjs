@@ -1,0 +1,220 @@
+import * as THREE from "./vendor/three.module.js";
+import {paintedTexture} from "./materials.mjs?v=timber";
+
+const tau=2*Math.PI;
+const roman=["XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"];
+
+function ring(radius,width,material,arc=tau,rotation=0) {
+  const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,width,8,112,arc),material);
+  mesh.rotation.z=rotation;
+  return mesh;
+}
+
+function dialMarks(ctx,w,h) {
+  const center=w/2;
+  ctx.translate(center,center);
+  for(const [radius,opacity] of [[.455,.56],[.412,.34],[.357,.35]]){
+    ctx.strokeStyle=`rgba(255,220,164,${opacity})`;
+    ctx.lineWidth=2.3;
+    ctx.beginPath();ctx.arc(0,0,w*radius,0,tau);ctx.stroke();
+  }
+  ctx.font=`${w*.053}px Georgia,serif`;
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  for(let minute=0;minute<60;minute++){
+    const angle=minute*tau/60;
+    const major=minute%5===0;
+    const outer=w*.450;
+    const inner=outer-w*(major?.030:.013);
+    const dx=Math.sin(angle), dy=-Math.cos(angle);
+    ctx.strokeStyle=major?"#f8d9a0":"#d8b07a9d";
+    ctx.lineWidth=major?4.4:2.1;
+    ctx.beginPath();ctx.moveTo(inner*dx,inner*dy);ctx.lineTo(outer*dx,outer*dy);ctx.stroke();
+    if(major){
+      ctx.fillStyle="#f6d9a2";
+      ctx.fillText(roman[minute/5],w*.383*dx,w*.383*dy+2);
+    }
+  }
+}
+
+function hand(length,width,material) {
+  const outline=new THREE.Shape();
+  outline.moveTo(0,length);
+  outline.lineTo(-width*.42,length*.66);
+  outline.lineTo(-width*.27,.07);
+  outline.lineTo(-width*.35,-.115);
+  outline.lineTo(width*.35,-.115);
+  outline.lineTo(width*.27,.07);
+  outline.lineTo(width*.42,length*.66);
+  outline.closePath();
+  return new THREE.Mesh(new THREE.ShapeGeometry(outline),material);
+}
+
+export function buildTimeRoom(room,{east,west,sill,axis}) {
+  const bronze=new THREE.MeshStandardMaterial({
+    color:0x72523d,metalness:.53,roughness:.43
+  });
+  const gold=new THREE.MeshStandardMaterial({
+    color:0xd9af74,emissive:0xb2793a,emissiveIntensity:.36,metalness:.36,roughness:.37
+  });
+  const light=new THREE.MeshBasicMaterial({color:0xe9c69b,toneMapped:false});
+  const markMaterial=new THREE.MeshBasicMaterial({color:0xf2d9b3,transparent:true,opacity:.87,
+    depthWrite:false,toneMapped:false,map:paintedTexture(1024,1024,dialMarks)});
+  const face=new THREE.Group();
+  face.position.set(west+.18,2.07,axis);
+  face.rotation.y=Math.PI/2;
+  room.add(face);
+  face.add(ring(1.49,.061,bronze),ring(1.427,.018,gold),ring(1.527,.021,gold));
+  const innerGlow=new THREE.MeshBasicMaterial({
+    color:0xf5c793,transparent:true,opacity:.24,depthWrite:false,
+    blending:THREE.AdditiveBlending,toneMapped:false
+  });
+  for(const [radius,width] of [[1.519,.032],[1.429,.024]])face.add(ring(radius,width,innerGlow));
+  const windowLight=new THREE.PointLight(0xb6cefb,13,11,2);
+  windowLight.position.set(west+1.36,2.84,axis);
+  room.add(windowLight);
+  const dial=new THREE.Mesh(new THREE.PlaneGeometry(3.08,3.08),markMaterial);
+  dial.position.z=.061;
+  face.add(dial);
+  const hours=hand(.71,.114,gold);
+  const minutes=hand(1.02,.081,light);
+  hours.position.z=.085;
+  minutes.position.z=.106;
+  face.add(hours,minutes);
+  const hub=new THREE.Mesh(new THREE.SphereGeometry(.062,20,10),gold);
+  hub.position.z=.112;
+  face.add(hub);
+
+  // A person walks through the open rim of the clock at the threshold.
+  const entrance=new THREE.Group();
+  entrance.position.set(east-.19,1.91,axis);
+  entrance.rotation.y=Math.PI/2;
+  room.add(entrance);
+  const arcStart=-Math.PI*.22, arcSize=Math.PI*1.44;
+  entrance.add(
+    ring(1.30,.083,bronze,arcSize,arcStart),
+    ring(1.243,.018,gold,arcSize,arcStart),
+    ring(1.356,.021,gold,arcSize,arcStart)
+  );
+  const halo=new THREE.MeshBasicMaterial({color:0xffc484,transparent:true,opacity:.10,
+    depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+  for(const radius of [1.243,1.356]){
+    entrance.add(ring(radius,.037,halo,arcSize,arcStart));
+  }
+  const markerGeometry=new THREE.BoxGeometry(.025,.098,.025);
+  for(let i=0;i<=24;i++){
+    const a=arcStart+arcSize*i/24;
+    const marker=new THREE.Mesh(markerGeometry,i%4===0?light:gold);
+    marker.position.set(1.30*Math.cos(a),1.30*Math.sin(a),.072);
+    marker.rotation.z=a-Math.PI/2;
+    if(i%4!==0)marker.scale.y=.58;
+    entrance.add(marker);
+  }
+  for(const [x,radius] of [[-40.36,2.21],[-43.16,2.21]]){
+    const rib=new THREE.Group();
+    rib.position.set(x,1.82,axis);
+    rib.rotation.y=Math.PI/2;
+    rib.add(ring(radius,.039,bronze,Math.PI*.91,.045*Math.PI));
+    rib.add(ring(radius-.057,.009,gold,Math.PI*.91,.045*Math.PI));
+    room.add(rib);
+  }
+  const portalLight=new THREE.PointLight(0xffcb92,4.8,4.8,2);
+  portalLight.position.set(east-.50,2.84,axis);
+  room.add(portalLight);
+
+  const floorMaterial=new THREE.MeshBasicMaterial({map:paintedTexture(1024,1024,(ctx,w,h)=>{
+    const c=w/2;
+    ctx.translate(c,c);
+    for(const [r,alpha] of [[.461,.72],[.437,.28],[.374,.31],[.087,.33]]){
+      ctx.strokeStyle=`rgba(219,166,111,${alpha})`;
+      ctx.lineWidth=2.4;
+      ctx.beginPath();ctx.arc(0,0,w*r,0,tau);ctx.stroke();
+    }
+    for(let i=0;i<60;i++){
+      const a=i*tau/60,x=Math.cos(a),y=Math.sin(a);
+      const long=i%5===0;
+      const inner=w*(long?.403:.423);
+      ctx.lineWidth=long?3.9:2.2;
+      ctx.strokeStyle=long?"#efc08caf":"#d4aa7276";
+      ctx.beginPath();ctx.moveTo(inner*x,inner*y);ctx.lineTo(w*.434*x,w*.434*y);ctx.stroke();
+    }
+  }),transparent:true,depthWrite:false,toneMapped:false});
+  const floorDial=new THREE.Mesh(new THREE.PlaneGeometry(5.7,5.7),floorMaterial);
+  floorDial.rotation.x=-Math.PI/2;
+  floorDial.position.set(-41.98,sill+.012,axis);
+  room.add(floorDial);
+  const caustic=new THREE.ShaderMaterial({
+    uniforms:{phase:{value:0},intensity:{value:.45}},
+    vertexShader:`varying vec2 paper;
+      void main(){ paper=2.*uv-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 paper; uniform float phase; uniform float intensity;
+      void main(){
+        vec2 p=paper; float r=length(p);
+        float bearing=atan(p.y,p.x);
+        float shine=pow(max(0.,cos(bearing-phase)),16.);
+        float band=exp(-pow((r-.76)/.15,2.));
+        float threads=.35+.65*pow(.5+.5*cos(bearing*62.+r*7.),4.);
+        float alpha=intensity*shine*band*(.10+.20*threads);
+        gl_FragColor=vec4(1.,.68,.39,alpha);
+        #include <colorspace_fragment>
+      }`,
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+  });
+  const reflection=new THREE.Mesh(new THREE.PlaneGeometry(5.7,5.7),caustic);
+  reflection.rotation.x=-Math.PI/2;
+  reflection.position.copy(floorDial.position);
+  reflection.position.y+=.002;
+  room.add(reflection);
+
+  const shelfLamps=[];
+  const dustGeometry=new THREE.BufferGeometry();
+  const dust=[];
+  for(const x of [-39.2,-41.95,-44.7]){
+    const strip=new THREE.Mesh(new THREE.BoxGeometry(1.59,.016,.019),light);
+    strip.position.set(x,1.235,5.99);
+    room.add(strip);
+    const lamp=new THREE.PointLight(0xfecf9d,2.15,2.55,2);
+    lamp.position.set(x,1.62,6.01);
+    room.add(lamp);
+    shelfLamps.push(lamp);
+  }
+  for(let i=0;i<42;i++){
+    dust.push(-38.4-(i*.317%7.8),.72+(i*.739%2.75),axis+(i*.551%4.6)-2.3);
+  }
+  const flecks=new Float32Array(dust);
+  dustGeometry.setAttribute("position",new THREE.BufferAttribute(flecks,3));
+  const fleckMap=paintedTexture(32,32,(ctx,w,h)=>{
+    const soft=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    soft.addColorStop(0,"#fff8e0");
+    soft.addColorStop(.21,"#ffe6beaa");
+    soft.addColorStop(1,"#ffd5aa00");
+    ctx.fillStyle=soft;ctx.fillRect(0,0,w,h);
+  });
+  const particulate=new THREE.Points(dustGeometry,new THREE.PointsMaterial({
+    map:fleckMap,color:0xffe9ce,size:.065,opacity:.65,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+  }));
+  room.add(particulate);
+  function tick(time,daylight,hour,depth) {
+    hours.rotation.z=-hour*tau/12;
+    minutes.rotation.z=-(hour%1)*tau;
+    caustic.uniforms.phase.value=hour*tau/24;
+    caustic.uniforms.intensity.value=.46+.17*(1-daylight);
+    halo.opacity=.098+.050*(1-daylight);
+    windowLight.intensity=13-5*daylight;
+    innerGlow.opacity=.28+.09*(1-daylight);
+    for(let i=0;i<shelfLamps.length;i++){
+      const proximity=Math.exp(-Math.abs(depth-shelfLamps[i].position.x)*.86);
+      shelfLamps[i].intensity=(1.05+2.85*proximity)*(1-.45*daylight);
+    }
+    particulate.visible=depth<east+.4&&depth>west-.2;
+    if(particulate.visible){
+      for(let i=0;i<flecks.length;i+=3){
+        flecks[i]=dust[i]+Math.cos(time*.24+i)*.095;
+        flecks[i+1]=dust[i+1]+Math.sin(time*.43+i*1.5)*.085;
+        flecks[i+2]=dust[i+2]+Math.sin(time*.34+i*.6)*.09;
+      }
+      dustGeometry.getAttribute("position").needsUpdate=true;
+    }
+  }
+  return {tick};
+}
