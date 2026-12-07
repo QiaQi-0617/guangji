@@ -1,3 +1,4 @@
+import {createSceneTransition} from "./scene-transition.mjs?v=hourglass";
 import {closestMoment,moments} from "./moments.mjs?v=rewind";
 import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=rewind";
 import {manuscripts} from "./manuscripts.mjs";
@@ -23,7 +24,6 @@ const shelfWrite = document.getElementById("shelf-write");
 const clockStart = document.getElementById("clock-start");
 const clockTools = document.getElementById("clock-tools");
 const clockStatus = document.getElementById("clock-status");
-const momentVeil = document.getElementById("moment-veil");
 const boatButton = document.getElementById("lake-boat");
 const cellarGuide = document.getElementById("cellar-guide");
 const dialogEntries = document.getElementById("book-contents");
@@ -183,9 +183,14 @@ async function start() {
   let height=1.65,yaw=0,pitch=0,doorOpen=false,upstairs=false,below=false;
   let acrossLake=false, crossing=null, ferryHeight=1.64;
   let clockOpen=false,clockPointer=null,selectedMoment=null,handHour=null;
-  let veilAnimation=null,memoryWorld=null,clockPose=null;
+  let memoryWorld=null,clockPose=null,timeTravel=null;
   let memoryCatalogue=memories,clockChoice=0;
   const memoryScenes=new Map();
+  const dissolve=createSceneTransition(renderer);
+  const sourceView=new THREE.PerspectiveCamera();
+  const clockView=new THREE.PerspectiveCamera();
+  const destinationView=new THREE.PerspectiveCamera();
+  const clockButtons=[...clockTools.querySelectorAll("button")];
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
   let pickup=null,currentBook=null,readingItem=null;
@@ -339,8 +344,18 @@ async function start() {
     ({x,z,yaw,pitch,height}=clockPose);
     clockPose=null;
   }
-  function leaveClock(returnFocus=true) {
-    if(!clockOpen)return;
+  function setClockBusy(busy) {
+    if(busy)clockTools.setAttribute("aria-busy","true");
+    else clockTools.removeAttribute("aria-busy");
+    for(const button of clockButtons)button.disabled=busy;
+  }
+  function cancelTimeTravel() {
+    timeTravel=null;
+    dissolve.clear();
+    setClockBusy(false);
+  }
+  function closeClock(returnFocus) {
+    cancelTimeTravel();
     stopClockDrag();
     clockOpen=false;
     clockChoice++;
@@ -350,12 +365,93 @@ async function start() {
     clockTools.hidden=true;
     page.classList.remove("clock-ready");
     worldControls.classList.remove("using-clock","visited-moment");
-    veilAnimation?.cancel();
     reflectSelection();
     updateClimate(true);
     if(returnFocus){clockStart.hidden=false;clockStart.focus({preventScroll:true});}
   }
+  function leaveClock(returnFocus=true) {
+    if(!clockOpen)return;
+    if(returnFocus&&memoryWorld&&!lowMotion.matches&&!timeTravel){
+      beginTimeTravel(null,()=>closeClock(true));
+    }else closeClock(returnFocus);
+  }
+  function enterMemory(setting) {
+    if(!setting){restoreFromMemory();return;}
+    if(!memoryWorld)clockPose={x,z,yaw,pitch,height};
+    memoryWorld=setting;
+    [x,z]=setting.spawn;
+    height=eye();
+    face(...setting.lookAt);
+  }
+  function finishMoment(moment,entry,setting) {
+    if(setting!==memoryWorld)enterMemory(setting);
+    selectedMoment=moment;
+    handHour=moment.dialHour;
+    reflectSelection();
+    worldControls.classList.add("visited-moment");
+    clockStatus.textContent=entry?.title||"这一刻留白";
+  }
+  function memoryView(setting) {
+    const [x,z]=setting.spawn;
+    const [tx,ty,tz]=setting.lookAt;
+    const height=setting.floor(z)+1.64;
+    return {x,z,height,yaw:Math.atan2(x-tx,z-tz),pitch:Math.atan2(ty-height,Math.hypot(x-tx,z-tz))};
+  }
+  function beginTimeTravel(next,finish,moment=null) {
+    const sourcePose={x,z,yaw,pitch,height:camera.position.y};
+    const clock=clockPose||sourcePose;
+    const fromHour=handHour??(worldTime.read().hour%12);
+    const toHour=moment?.dialHour??(worldTime.read().hour%12);
+    const span=((toHour-fromHour+18)%12)-6;
+    stopClockDrag();
+    freeze();
+    handHour=fromHour;
+    timeTravel={
+      source:memoryWorld,next,clock,sourcePose,
+      destinationPose:next?memoryView(next):clock,
+      fromHour,span,elapsed:0,finish
+    };
+    clockStatus.textContent="时针流转";
+    setClockBusy(true);
+  }
+  function setView(view,pose) {
+    view.copy(camera,false);
+    view.position.set(pose.x,pose.height,pose.z);
+    view.rotation.set(pose.pitch,pose.yaw,0,"YXZ");
+    view.updateMatrixWorld();
+  }
+  function drawTimeTravel(dt) {
+    const travel=timeTravel;
+    const opening=travel.source?1.06:0;
+    const winding=1.03;
+    const crossing=travel.next?1.85:0;
+    const turnEnd=opening+winding;
+    travel.elapsed+=dt;
+    const turning=THREE.MathUtils.smoothstep(travel.elapsed,opening,turnEnd);
+    const settle=Math.sin(turning*Math.PI)*.17;
+    handHour=travel.fromHour+travel.span*turning+settle;
+    reflectSelection();
+    lakeHouse.tick(lowMotion.matches?0:time,conditions.daylight,conditions.hour,travel.clock.x);
+    setView(clockView,travel.clock);
+    if(lowMotion.matches||travel.elapsed>=turnEnd+crossing){
+      cancelTimeTravel();
+      travel.finish();
+      setView(destinationView,travel.destinationPose);
+      renderer.render(memoryWorld?.scene||scene,destinationView);
+    }else if(travel.elapsed<opening){
+      setView(sourceView,travel.sourcePose);
+      dissolve.render("to-clock",travel.source.scene,sourceView,scene,clockView,travel.elapsed/opening);
+    }else if(travel.elapsed>=turnEnd){
+      setView(destinationView,travel.destinationPose);
+      travel.next.tick(time);
+      dissolve.render("from-clock",scene,clockView,travel.next.scene,destinationView,(travel.elapsed-turnEnd)/crossing);
+    }else{
+      dissolve.clear();
+      renderer.render(scene,clockView);
+    }
+  }
   async function chooseMoment(moment) {
+    if(timeTravel)return;
     if(!memoryCatalogue){
       const request=++clockChoice;
       clockStatus.textContent="正在翻开…";
@@ -366,44 +462,27 @@ async function start() {
       }
       if(!clockOpen||request!==clockChoice)return;
     }
-    const changed=selectedMoment!==moment;
     const entry=memoryCatalogue[moment.id];
-    if(changed){
-      freeze();
-      if(entry){
-        let setting=memoryScenes.get(moment.id);
+    let setting=null;
+    if(entry){
+      setting=memoryScenes.get(moment.id);
+      if(!setting){
         try{
-          if(!setting){
-            setting=entry.build();
-            memoryScenes.set(moment.id,setting);
-          }
+          setting=entry.build();
+          memoryScenes.set(moment.id,setting);
         }catch(error){
           console.info("Unable to open the memory",error);
           clockStatus.textContent="这一刻暂时无法打开";
           return;
         }
-        if(!memoryWorld)clockPose={x,z,yaw,pitch,height};
-        memoryWorld=setting;
-        [x,z]=setting.spawn;
-        height=eye();
-        face(...setting.lookAt);
-      }else restoreFromMemory();
+      }
     }
-    selectedMoment=moment;
-    handHour=moment.dialHour;
-    reflectSelection();
-    worldControls.classList.add("visited-moment");
-    if(changed&&!lowMotion.matches){
-      veilAnimation?.cancel();
-      veilAnimation=momentVeil.animate([{opacity:.67},{opacity:.38,offset:.30},{opacity:0}],{
-        duration:930,easing:"cubic-bezier(.18,.67,.31,1)"
-      });
-    }
-    clockStatus.textContent=entry?.title||"这一刻留白";
-    updateClimate(true);
+    const finish=()=>finishMoment(moment,entry,setting);
+    if(lowMotion.matches||selectedMoment===moment){freeze();finish();return;}
+    beginTimeTravel(setting,finish,moment);
   }
   function stepMoment(offset) {
-    if(!clockOpen||clockPointer!==null)return;
+    if(!clockOpen||clockPointer!==null||timeTravel)return;
     const index=selectedMoment?moments.indexOf(selectedMoment):offset>0?-1:0;
     chooseMoment(moments[(index+offset+moments.length)%moments.length]);
   }
@@ -803,6 +882,7 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
+    if(timeTravel&&event.code!=="Escape")return;
     if(clockOpen&&!event.metaKey&&!event.altKey&&!event.ctrlKey){
       if(event.code==="Escape"){
         event.preventDefault();leaveClock();return;
@@ -843,11 +923,11 @@ async function start() {
   for(const button of document.querySelectorAll("[data-move]")){
     const key=button.dataset.move;
     button.addEventListener("pointerdown",event=>{
-      event.preventDefault();if(crossing)return;
+      event.preventDefault();if(crossing||timeTravel)return;
       button.setPointerCapture(event.pointerId);clearRoute();movement.add(key);
     });
     for(const name of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(name,()=>movement.delete(key));
-    button.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();if(!crossing){clearRoute();movement.add(key);}}});
+    button.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();if(!crossing&&!timeTravel){clearRoute();movement.add(key);}}});
     button.addEventListener("keyup",event=>{if(event.code==="Space"||event.code==="Enter")movement.delete(key);});
     button.addEventListener("blur",()=>movement.delete(key));
   }
@@ -857,7 +937,7 @@ async function start() {
     return targetAt((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
   }
   canvas.addEventListener("pointerdown",event=>{
-    if(event.button!==0||drag||pickup||clockPointer!==null)return;
+    if(event.button!==0||drag||pickup||clockPointer!==null||timeTravel)return;
     if(canTouchClock()){
       const hour=clockHourAt(event,true);
       if(hour!==null){
@@ -878,6 +958,7 @@ async function start() {
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
   });
   canvas.addEventListener("pointermove",event=>{
+    if(timeTravel)return;
     if(clockPointer===event.pointerId){
       const hour=clockHourAt(event,false);
       if(hour!==null){handHour=hour;reflectSelection();}
@@ -923,7 +1004,7 @@ async function start() {
 
   function drive(dt){
     if(crossing){advanceFerry(dt);return;}
-    if(clockOpen&&(!selectedMoment||clockPointer!==null)||entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
+    if(timeTravel||clockOpen&&(!selectedMoment||clockPointer!==null)||entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
     const walkSpeed=sprintHeld||sprintTouch?6.45:3.45;
     if(turnToward){
       const step=lowMotion.matches?1:1-Math.exp(-dt*8.5);
@@ -1051,8 +1132,11 @@ async function start() {
     cellarGuide.hidden=!showStairs;
     shelfWrite.hidden=!(unlocked&&showStairs&&byShelf());
     if(stairsGuide.hidden===showStairs)stairsGuide.hidden=!showStairs;
-    if(memoryWorld)memoryWorld.tick(lowMotion.matches?0:time);
-    renderer.render(memoryWorld?.scene||scene,camera);
+    if(timeTravel)drawTimeTravel(dt);
+    else {
+      if(memoryWorld)memoryWorld.tick(lowMotion.matches?0:time);
+      renderer.render(memoryWorld?.scene||scene,camera);
+    }
   }
   const reticle=document.getElementById("reticle");
   status.hidden=true;worldControls.hidden=false;reticle.hidden=false;

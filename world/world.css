@@ -326,12 +326,5 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #world-controls.using-clock :is(.world-actions,.controls-hint,.movement) { visibility:hidden; }
 #world-controls.using-clock.visited-moment .movement { visibility:visible; }
 @media(pointer:coarse) { #clock-tools { bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px)); } }
-#moment-veil {
-  position:absolute;
-  inset:0;
-  z-index:1;
-  background:radial-gradient(ellipse at 50% 44%,#f6d59b9c 0%,#244670a6 37%,#070e21f7 77%);
-  opacity:0;
-  pointer-events:none;
-}
+#clock-tools[aria-busy=true] button { opacity:.48; cursor:default; }
 #lakeside:has(#world.clock-ready) #reticle { visibility:hidden; }
