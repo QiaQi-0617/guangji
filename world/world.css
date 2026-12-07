@@ -323,6 +323,15 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #clock-tools nav { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
 #clock-tools button { min-height:38px; padding:5px 10px; font-size:.85rem; }
 #clock-tools button:hover { color:#fff4d9; background:#b99b6326; }
+#world:has(.visited-moment) #clock-tools {
+  padding:7px clamp(9px,2vw,16px) 5px;
+  border-color:#e7dfbd36;
+  border-radius:16px;
+  background:#202827b8;
+  box-shadow:0 7px 30px #0b171a35;
+}
+#world:has(.visited-moment) #clock-status { margin-bottom:1px; font-size:.91rem; }
+
 #world-controls.using-clock :is(.world-actions,.controls-hint,.movement) { visibility:hidden; }
 #world-controls.using-clock.visited-moment .movement { visibility:visible; }
 @media(pointer:coarse) { #clock-tools { bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px)); } }

@@ -162,7 +162,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=yuezhao").catch(()=>null)
+      import("./memory-scenes.mjs?v=southlake").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -189,7 +189,7 @@ async function start() {
   let memoryWorld=null,clockPose=null,timeTravel=null;
   let memoryCatalogue=memories,clockChoice=0;
   const memoryScenes=new Map();
-  let nextPhoto=0;
+  let nextView=0;
   const photoViewer=createPhotoViewer(photoDialog);
   const dissolve=createSceneTransition(renderer);
   const sourceView=new THREE.PerspectiveCamera();
@@ -254,7 +254,7 @@ async function start() {
   });
   const ray=new THREE.Raycaster();
   const point=new THREE.Vector2();
-  const eye=()=>memoryWorld?memoryWorld.floor(z)+1.64:crossing?ferryHeight:acrossLake?lakeHouseFloor+1.64:ground.eye(x,z,upstairs,below);
+  const eye=()=>memoryWorld?memoryWorld.floor(z,x)+1.64:crossing?ferryHeight:acrossLake?lakeHouseFloor+1.64:ground.eye(x,z,upstairs,below);
   const headroom=()=>memoryWorld?Infinity:ground.headroom(x,z,upstairs,below);
   const atPier=()=>outside.onDock(x,z)&&Math.hypot(x-embark.position[0],z-embark.position[1])<1.04;
   const inside=()=>isInside(x,z);
@@ -390,9 +390,14 @@ async function start() {
     height=eye();
     face(...setting.lookAt);
   }
+  function refreshWalkButton() {
+    const stop=memoryWorld?.stops?.[nextView];
+    photoWalk.hidden=!stop&&!memoryWorld?.photos?.length;
+    photoWalk.textContent=stop?.action||"下一个取景点";
+  }
   function finishMoment(moment,entry,setting) {
-    if(setting!==memoryWorld){enterMemory(setting);nextPhoto=0;}
-    photoWalk.hidden=!memoryWorld?.photos?.length;
+    if(setting!==memoryWorld){enterMemory(setting);nextView=0;}
+    refreshWalkButton();
     selectedMoment=moment;
     handHour=moment.dialHour;
     reflectSelection();
@@ -402,7 +407,7 @@ async function start() {
   function memoryView(setting) {
     const [x,z]=setting.spawn;
     const [tx,ty,tz]=setting.lookAt;
-    const height=setting.floor(z)+1.64;
+    const height=setting.floor(z,x)+1.64;
     return {x,z,height,yaw:Math.atan2(x-tx,z-tz),pitch:Math.atan2(ty-height,Math.hypot(x-tx,z-tz))};
   }
   function beginTimeTravel(next,finish,moment=null) {
@@ -463,7 +468,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=yuezhao-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=southlake-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -533,14 +538,15 @@ async function start() {
     return memoryWorld?.photos?.find(({userData:{standing:[px,pz]}})=>Math.hypot(x-px,z-pz)<.67)??null;
   }
   photoWalk.addEventListener("click",()=>{
-    const photos=memoryWorld?.photos;
-    if(!photos?.length||timeTravel||photoDialog.open||route.length)return;
-    const {standing,lookAt}=photos[nextPhoto].userData;
+    const views=memoryWorld?.stops||memoryWorld?.photos;
+    if(!views?.length||timeTravel||photoDialog.open||route.length)return;
+    const {position,standing=position,lookAt}=views[nextView].userData||views[nextView];
     freeze();
     const arrive=()=>{
       const [tx,ty,tz]=lookAt;
       turnToward={yaw:Math.atan2(x-tx,z-tz),pitch:Math.atan2(ty-eye(),Math.hypot(x-tx,z-tz))};
-      nextPhoto=(nextPhoto+1)%photos.length;
+      nextView=(nextView+1)%views.length;
+      refreshWalkButton();
     };
     if(Math.hypot(standing[0]-x,standing[1]-z)<.22){arrive();return;}
     const path=findWalk({x,z,above:false},{position:standing},(_,__,___,px,pz)=>memoryWorld.free(px,pz));
