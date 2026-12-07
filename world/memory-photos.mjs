@@ -1,4 +1,4 @@
-export function createPhotoViewer(dialog,shown) {
+export function createPhotoViewer(dialog) {
   const title=dialog.querySelector("#photo-title");
   const date=dialog.querySelector("#photo-date");
   const picture=dialog.querySelector("#photo-image");
@@ -18,7 +18,6 @@ export function createPhotoViewer(dialog,shown) {
     picture.src=url;
     previous.disabled=index===0;
     next.disabled=index===photos.length-1;
-    shown(index);
   }
   function open(items,index) {
     if(!items[index])return;

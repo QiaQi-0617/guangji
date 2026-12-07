@@ -1,4 +1,4 @@
-import {createPhotoViewer} from "./memory-photos.mjs?v=postcards";
+import {createPhotoViewer} from "./memory-photos.mjs?v=landmarks";
 import {createSceneTransition} from "./scene-transition.mjs?v=hourglass";
 import {closestMoment,moments} from "./moments.mjs?v=rewind";
 import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=rewind";
@@ -162,7 +162,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=postcards").catch(()=>null)
+      import("./memory-scenes.mjs?v=landmarks").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -190,9 +190,7 @@ async function start() {
   let memoryCatalogue=memories,clockChoice=0;
   const memoryScenes=new Map();
   let nextPhoto=0;
-  const photoViewer=createPhotoViewer(photoDialog,index=>{
-    if(memoryWorld?.photos?.length)nextPhoto=(index+1)%memoryWorld.photos.length;
-  });
+  const photoViewer=createPhotoViewer(photoDialog);
   const dissolve=createSceneTransition(renderer);
   const sourceView=new THREE.PerspectiveCamera();
   const clockView=new THREE.PerspectiveCamera();
@@ -465,7 +463,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=postcards-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=landmarks-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -526,21 +524,24 @@ async function start() {
     selectTarget(null);
     photoViewer.open(photos,index);
   }
+  function nearbyPhoto() {
+    return memoryWorld?.photos?.find(({userData:{standing:[px,pz]}})=>Math.hypot(x-px,z-pz)<.67)??null;
+  }
   photoWalk.addEventListener("click",()=>{
     const photos=memoryWorld?.photos;
-    if(!photos?.length||timeTravel||photoDialog.open)return;
-    const photo=photos[nextPhoto];
-    const {standing}=photo.userData;
+    if(!photos?.length||timeTravel||photoDialog.open||route.length)return;
+    const {standing,lookAt}=photos[nextPhoto].userData;
     freeze();
-    if(Math.hypot(standing[0]-x,standing[1]-z)<.22){showPhoto(photo);return;}
+    const arrive=()=>{
+      const [tx,ty,tz]=lookAt;
+      turnToward={yaw:Math.atan2(x-tx,z-tz),pitch:Math.atan2(ty-eye(),Math.hypot(x-tx,z-tz))};
+      nextPhoto=(nextPhoto+1)%photos.length;
+    };
+    if(Math.hypot(standing[0]-x,standing[1]-z)<.22){arrive();return;}
     const path=findWalk({x,z,above:false},{position:standing},(_,__,___,px,pz)=>memoryWorld.free(px,pz));
     if(!path.length)return;
     route=path;
-    onArrival=()=>{
-      photo.getWorldPosition(center);
-      face(center.x,center.y,center.z);
-      showPhoto(photo);
-    };
+    onArrival=arrive;
   });
 
   function clockHourAt(event,withinFace) {
@@ -952,7 +953,7 @@ async function start() {
       return;
     }
     if((event.code==="KeyE"||event.code==="Enter"&&event.target===page)&&!event.repeat){
-      event.preventDefault();use(aim);
+      event.preventDefault();use(aim??nearbyPhoto());
     }
   });
   addEventListener("keyup",event=>{
@@ -1159,7 +1160,7 @@ async function start() {
     }
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
-    if(!photoDialog.open&&!entrance.open&&!noteDialog.open&&!notebookDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
+    if(!photoDialog.open&&!entrance.open&&!noteDialog.open&&!notebookDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0)??nearbyPhoto());
     for(const tome of [...tomes,...drafts]){
       const {tome:group,ink}=tome.userData;
       const selected=aim===tome;
