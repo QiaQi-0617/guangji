@@ -24,6 +24,7 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 }
 #world,#world canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 #world { cursor:grab; }
+.harbor-fade { position:absolute; inset:0; z-index:2; pointer-events:none; background:#0b1b22; }
 #world.dragging { cursor:grabbing; }
 #world.interactive:not(.dragging) { cursor:pointer; }
 .world-head {
@@ -335,7 +336,7 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #world-controls.using-clock :is(.world-actions,.controls-hint,.movement) { visibility:hidden; }
 #world-controls.using-clock.visited-moment .movement { visibility:visible; }
 @media(pointer:coarse) { #clock-tools { bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px)); } }
-#clock-tools[aria-busy=true] button { opacity:.48; cursor:default; }
+#clock-tools[aria-busy=true] button:disabled { opacity:.48; cursor:default; }
 #lakeside:has(#world.clock-ready) #reticle { visibility:hidden; }
 
 #memory-photo {

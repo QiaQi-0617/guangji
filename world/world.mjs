@@ -24,6 +24,7 @@ const continueBook = document.getElementById("continue-book");
 const shelfWrite = document.getElementById("shelf-write");
 const photoDialog = document.getElementById("memory-photo");
 const photoWalk = document.getElementById("clock-photos");
+const memoryFerryButton = document.getElementById("clock-ferry");
 const clockStart = document.getElementById("clock-start");
 const clockTools = document.getElementById("clock-tools");
 const clockStatus = document.getElementById("clock-status");
@@ -139,6 +140,10 @@ async function start() {
   renderer.shadowMap.enabled=!software;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   page.append(renderer.domElement);
+  const voyageCurtain=document.createElement("div");
+  voyageCurtain.className="harbor-fade";
+  voyageCurtain.hidden=true;
+  page.append(voyageCurtain);
   const canvas=renderer.domElement;
   canvas.setAttribute("aria-hidden","true");
 
@@ -163,7 +168,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=harbor").catch(()=>null)
+      import("./memory-scenes.mjs?v=straits").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -197,6 +202,7 @@ async function start() {
   const clockView=new THREE.PerspectiveCamera();
   const destinationView=new THREE.PerspectiveCamera();
   const clockButtons=[...clockTools.querySelectorAll("button")];
+  let memoryVoyage=null;
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
   let pickup=null,currentBook=null,readingItem=null;
@@ -362,6 +368,7 @@ async function start() {
     setClockBusy(false);
   }
   function closeClock(returnFocus) {
+    if(memoryVoyage)finishVoyage(false);
     cancelTimeTravel();
     stopClockDrag();
     clockOpen=false;
@@ -371,6 +378,7 @@ async function start() {
     freeze();
     if(photoDialog.open)photoDialog.close();
     photoWalk.hidden=true;
+    memoryFerryButton.hidden=true;
     clockTools.hidden=true;
     page.classList.remove("clock-ready");
     worldControls.classList.remove("using-clock","visited-moment");
@@ -399,6 +407,7 @@ async function start() {
     const stop=memoryWorld?.stops?.[nextView];
     photoWalk.hidden=!stop&&!memoryWorld?.photos?.length;
     photoWalk.textContent=stop?.action||"下一个取景点";
+    memoryFerryButton.hidden=!memoryWorld?.ferry;
   }
   function finishMoment(moment,entry,setting) {
     if(setting!==memoryWorld){enterMemory(setting);nextView=0;}
@@ -473,7 +482,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=harbor-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=straits-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -530,11 +539,55 @@ async function start() {
   document.getElementById("clock-now").addEventListener("click",()=>leaveClock());
   document.getElementById("clock-earlier").addEventListener("click",()=>stepMoment(-1));
   document.getElementById("clock-later").addEventListener("click",()=>stepMoment(1));
+  memoryFerryButton.addEventListener("click",()=>{
+    if(memoryVoyage){finishVoyage(false);return;}
+    if(!memoryWorld?.ferry||timeTravel||photoDialog.open)return;
+    freeze();
+    selectTarget(null);
+    memoryVoyage={elapsed:0,caption:clockStatus.textContent};
+    if(lowMotion.matches){finishVoyage(true);return;}
+    setClockBusy(true);
+    memoryFerryButton.disabled=false;
+    memoryFerryButton.textContent="离开轮渡";
+    clockStatus.textContent="东渡 → 三丘田";
+  });
+  function finishVoyage(arrived) {
+    if(arrived){
+      memoryWorld.ferry.sail(1,lowMotion.matches?0:time);
+      [x,z]=memoryWorld.ferry.landing;
+      height=eye();
+      face(-.84,2.17,-2.22);
+    }
+    clockStatus.textContent=memoryVoyage.caption;
+    memoryVoyage=null;
+    voyageCurtain.hidden=true;
+    setClockBusy(false);
+    memoryFerryButton.textContent="乘轮渡";
+    refreshWalkButton();
+  }
+  function drawVoyage(dt) {
+    const ferry=memoryWorld.ferry;
+    const elapsed=memoryVoyage.elapsed+=dt;
+    const fade=.27;
+    const progress=Math.max(0,(elapsed-fade)/ferry.duration);
+    if(progress>=1){finishVoyage(true);return;}
+    voyageCurtain.hidden=elapsed>=fade*2;
+    if(!voyageCurtain.hidden)voyageCurtain.style.opacity=String(1-Math.abs(elapsed/fade-1));
+    if(elapsed>=fade){
+      const view=ferry.sail(progress,time);
+      camera.position.copy(view.position);
+      camera.lookAt(view.lookAt);
+      camera.updateMatrixWorld();
+    }
+    memoryWorld.tick(time,camera.position.z,camera.position.x);
+    renderer.render(memoryWorld.scene,camera);
+  }
+
 
   function showPhoto(photo) {
     const photos=memoryWorld?.photos;
     const index=photos?.indexOf(photo)??-1;
-    if(index<0||timeTravel)return;
+    if(index<0||timeTravel||memoryVoyage)return;
     freeze();
     selectTarget(null);
     photoViewer.open(photos,index);
@@ -776,7 +829,7 @@ async function start() {
     interactButton.textContent=object.userData.action||(object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":object.userData.kind==="research"?"查看":"取书");
   }
   function targetAt(nx,ny) {
-    if(below||crossing||timeTravel||acrossLake&&!memoryWorld)return null;
+    if(below||crossing||memoryVoyage||timeTravel||acrossLake&&!memoryWorld)return null;
     point.set(nx,ny);ray.setFromCamera(point,camera);
     if(memoryWorld){
       const hits=ray.intersectObjects(memoryWorld.photos||[],false);
@@ -946,6 +999,10 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
+    if(memoryVoyage){
+      if(event.code==="Escape"){event.preventDefault();finishVoyage(false);}
+      return;
+    }
     if(photoDialog.open||timeTravel&&event.code!=="Escape")return;
     if(clockOpen&&!event.metaKey&&!event.altKey&&!event.ctrlKey){
       if(event.code==="Escape"){
@@ -1150,6 +1207,7 @@ async function start() {
 
   function frame(now) {
     const dt=Math.min(.28,(now-lastFrame)/1000);lastFrame=now;time+=dt;
+    if(memoryVoyage){drawVoyage(dt);return;}
     const steps=Math.max(1,Math.ceil(dt/.022));
     for(let step=0;step<steps;step++)drive(dt/steps);
     height+=(eye()-height)*Math.min(1,dt*13);
