@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=hourglass">
-  <script src="world/session.js?v=hourglass"></script>
-  <script type="module" src="world/world.mjs?v=hourglass"></script>
+  <link rel="stylesheet" href="world/world.css?v=postcards">
+  <script src="world/session.js?v=postcards"></script>
+  <script type="module" src="world/world.mjs?v=postcards"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
@@ -75,11 +75,26 @@
         <span id="manuscript-status" role="status"></span>
       </footer>
     </dialog>
+    <dialog id="memory-photo" aria-labelledby="photo-title">
+      <header>
+        <h2 id="photo-title"></h2>
+        <button id="photo-close" type="button" aria-label="合上照片">合上</button>
+      </header>
+      <figure>
+        <img id="photo-image" alt="">
+        <figcaption id="photo-date"></figcaption>
+      </figure>
+      <nav aria-label="厦门照片">
+        <button id="photo-previous" type="button">上一张</button>
+        <button id="photo-next" type="button">下一张</button>
+      </nav>
+    </dialog>
     <div id="clock-tools" hidden>
       <p id="clock-status" role="status"></p>
       <nav aria-label="时钟上的时刻">
         <button id="clock-earlier" type="button">前一刻</button>
         <button id="clock-later" type="button">后一刻</button>
+        <button id="clock-photos" type="button" hidden>沿途照片</button>
         <button id="clock-now" type="button">回到现在</button>
       </nav>
     </div>

@@ -2,7 +2,7 @@
 const scope=self.registration.scope;
 const encoder=new TextEncoder();
 const types={html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",
-  json:"application/json",webp:"image/webp",pdf:"application/pdf",zip:"application/zip",csv:"text/csv; charset=utf-8"};
+  json:"application/json",webp:"image/webp",jpg:"image/jpeg",pdf:"application/pdf",zip:"application/zip",csv:"text/csv; charset=utf-8"};
 const lifetime=15*60*1000;
 let session=null;
 let pending=null;

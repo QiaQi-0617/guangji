@@ -1,3 +1,4 @@
+import {createPhotoViewer} from "./memory-photos.mjs?v=postcards";
 import {createSceneTransition} from "./scene-transition.mjs?v=hourglass";
 import {closestMoment,moments} from "./moments.mjs?v=rewind";
 import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=rewind";
@@ -21,6 +22,8 @@ const noteDialog = document.getElementById("book");
 const notebookDialog = document.getElementById("manuscript");
 const continueBook = document.getElementById("continue-book");
 const shelfWrite = document.getElementById("shelf-write");
+const photoDialog = document.getElementById("memory-photo");
+const photoWalk = document.getElementById("clock-photos");
 const clockStart = document.getElementById("clock-start");
 const clockTools = document.getElementById("clock-tools");
 const clockStatus = document.getElementById("clock-status");
@@ -159,7 +162,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=rewind").catch(()=>null)
+      import("./memory-scenes.mjs?v=postcards").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -186,6 +189,10 @@ async function start() {
   let memoryWorld=null,clockPose=null,timeTravel=null;
   let memoryCatalogue=memories,clockChoice=0;
   const memoryScenes=new Map();
+  let nextPhoto=0;
+  const photoViewer=createPhotoViewer(photoDialog,index=>{
+    if(memoryWorld?.photos?.length)nextPhoto=(index+1)%memoryWorld.photos.length;
+  });
   const dissolve=createSceneTransition(renderer);
   const sourceView=new THREE.PerspectiveCamera();
   const clockView=new THREE.PerspectiveCamera();
@@ -362,6 +369,8 @@ async function start() {
     selectedMoment=handHour=null;
     restoreFromMemory();
     freeze();
+    if(photoDialog.open)photoDialog.close();
+    photoWalk.hidden=true;
     clockTools.hidden=true;
     page.classList.remove("clock-ready");
     worldControls.classList.remove("using-clock","visited-moment");
@@ -384,7 +393,8 @@ async function start() {
     face(...setting.lookAt);
   }
   function finishMoment(moment,entry,setting) {
-    if(setting!==memoryWorld)enterMemory(setting);
+    if(setting!==memoryWorld){enterMemory(setting);nextPhoto=0;}
+    photoWalk.hidden=!memoryWorld?.photos?.length;
     selectedMoment=moment;
     handHour=moment.dialHour;
     reflectSelection();
@@ -452,10 +462,10 @@ async function start() {
   }
   async function chooseMoment(moment) {
     if(timeTravel)return;
+    const request=++clockChoice;
     if(!memoryCatalogue){
-      const request=++clockChoice;
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=rewind-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=postcards-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -477,12 +487,19 @@ async function start() {
         }
       }
     }
+    if(setting?.ready){
+      clockStatus.textContent="正在翻开照片";
+      setClockBusy(true);
+      await setting.ready;
+      if(!clockOpen||request!==clockChoice)return;
+      setClockBusy(false);
+    }
     const finish=()=>finishMoment(moment,entry,setting);
     if(lowMotion.matches||selectedMoment===moment){freeze();finish();return;}
     beginTimeTravel(setting,finish,moment);
   }
   function stepMoment(offset) {
-    if(!clockOpen||clockPointer!==null||timeTravel)return;
+    if(!clockOpen||clockPointer!==null||clockTools.hasAttribute("aria-busy"))return;
     const index=selectedMoment?moments.indexOf(selectedMoment):offset>0?-1:0;
     chooseMoment(moments[(index+offset+moments.length)%moments.length]);
   }
@@ -500,6 +517,31 @@ async function start() {
   document.getElementById("clock-now").addEventListener("click",()=>leaveClock());
   document.getElementById("clock-earlier").addEventListener("click",()=>stepMoment(-1));
   document.getElementById("clock-later").addEventListener("click",()=>stepMoment(1));
+
+  function showPhoto(photo) {
+    const photos=memoryWorld?.photos;
+    const index=photos?.indexOf(photo)??-1;
+    if(index<0||timeTravel)return;
+    freeze();
+    selectTarget(null);
+    photoViewer.open(photos,index);
+  }
+  photoWalk.addEventListener("click",()=>{
+    const photos=memoryWorld?.photos;
+    if(!photos?.length||timeTravel||photoDialog.open)return;
+    const photo=photos[nextPhoto];
+    const {standing}=photo.userData;
+    freeze();
+    if(Math.hypot(standing[0]-x,standing[1]-z)<.22){showPhoto(photo);return;}
+    const path=findWalk({x,z,above:false},{position:standing},(_,__,___,px,pz)=>memoryWorld.free(px,pz));
+    if(!path.length)return;
+    route=path;
+    onArrival=()=>{
+      photo.getWorldPosition(center);
+      face(center.x,center.y,center.z);
+      showPhoto(photo);
+    };
+  });
 
   function clockHourAt(event,withinFace) {
     const rect=canvas.getBoundingClientRect();
@@ -717,8 +759,12 @@ async function start() {
     interactButton.textContent=object.userData.action||(object.userData.kind==="door"?(doorOpen?"关门":"推门"):object.userData.outside?"观测":object.userData.kind==="research"?"查看":"取书");
   }
   function targetAt(nx,ny) {
-    if(below||crossing||acrossLake)return null;
+    if(below||crossing||timeTravel||acrossLake&&!memoryWorld)return null;
     point.set(nx,ny);ray.setFromCamera(point,camera);
+    if(memoryWorld){
+      const hits=ray.intersectObjects(memoryWorld.photos||[],false);
+      return hits.find(hit=>hit.distance<4.8)?.object??null;
+    }
     const roomOpen=inside();
     const allowed=[...objects,...drafts].filter(({userData:data})=>{
       if(upstairs)return data.zone==="loft";
@@ -729,7 +775,7 @@ async function start() {
     return hits.find(hit=>hit.distance<4.45)?.object??null;
   }
   function use(object) {
-    if(!object||noteDialog.open||notebookDialog.open||pickup||entrance.open)return;
+    if(!object||photoDialog.open||noteDialog.open||notebookDialog.open||pickup||entrance.open)return;
     if(!unlocked){askAtDoor(object.userData.kind==="door"?"door":"scope");return;}
     if(object.userData.kind==="door"){
       if(doorOpen && Math.abs(z-5.6)<1.15)return;
@@ -741,6 +787,7 @@ async function start() {
     clearRoute();
     clearCameraLook();
     const data=object.userData;
+    if(data.kind==="memory-photo"){showPhoto(object);return;}
     if(data.kind==="manuscript-index"){pen.shelf();return;}
     if(data.kind==="manuscript"){pen.edit(data.manuscriptId,data.label);return;}
     if(data.tome&&!lowMotion.matches){
@@ -882,7 +929,7 @@ async function start() {
 
   const controls={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",KeyD:"right",ArrowLeft:"lookLeft",ArrowRight:"lookRight"};
   addEventListener("keydown",event=>{
-    if(timeTravel&&event.code!=="Escape")return;
+    if(photoDialog.open||timeTravel&&event.code!=="Escape")return;
     if(clockOpen&&!event.metaKey&&!event.altKey&&!event.ctrlKey){
       if(event.code==="Escape"){
         event.preventDefault();leaveClock();return;
@@ -937,7 +984,7 @@ async function start() {
     return targetAt((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
   }
   canvas.addEventListener("pointerdown",event=>{
-    if(event.button!==0||drag||pickup||clockPointer!==null||timeTravel)return;
+    if(event.button!==0||drag||pickup||clockPointer!==null||clockTools.hasAttribute("aria-busy"))return;
     if(canTouchClock()){
       const hour=clockHourAt(event,true);
       if(hour!==null){
@@ -1004,7 +1051,7 @@ async function start() {
 
   function drive(dt){
     if(crossing){advanceFerry(dt);return;}
-    if(timeTravel||clockOpen&&(!selectedMoment||clockPointer!==null)||entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
+    if(photoDialog.open||timeTravel||clockOpen&&(!selectedMoment||clockPointer!==null)||entrance.open||noteDialog.open||notebookDialog.open||pickup)return;
     const walkSpeed=sprintHeld||sprintTouch?6.45:3.45;
     if(turnToward){
       const step=lowMotion.matches?1:1-Math.exp(-dt*8.5);
@@ -1112,7 +1159,7 @@ async function start() {
     }
     outside.water.value=lowMotion.matches?0:time;
     outside.updateSnow(lowMotion.matches?0:time);
-    if(!entrance.open&&!noteDialog.open&&!notebookDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
+    if(!photoDialog.open&&!entrance.open&&!noteDialog.open&&!notebookDialog.open&&!pickup)selectTarget(hoverTarget??targetAt(0,0));
     for(const tome of [...tomes,...drafts]){
       const {tome:group,ink}=tome.userData;
       const selected=aim===tome;
