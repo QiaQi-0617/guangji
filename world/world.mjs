@@ -162,7 +162,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=landmarks").catch(()=>null)
+      import("./memory-scenes.mjs?v=coastal").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -451,7 +451,7 @@ async function start() {
       dissolve.render("to-clock",travel.source.scene,sourceView,scene,clockView,travel.elapsed/opening);
     }else if(travel.elapsed>=turnEnd){
       setView(destinationView,travel.destinationPose);
-      travel.next.tick(time);
+      travel.next.tick(time,travel.destinationPose.z);
       dissolve.render("from-clock",scene,clockView,travel.next.scene,destinationView,(travel.elapsed-turnEnd)/crossing);
     }else{
       dissolve.clear();
@@ -463,7 +463,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=landmarks-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=coastal-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -476,9 +476,14 @@ async function start() {
       setting=memoryScenes.get(moment.id);
       if(!setting){
         try{
-          setting=entry.build();
+          clockStatus.textContent="正在翻开这一刻";
+          setClockBusy(true);
+          setting=await entry.build();
+          if(!clockOpen||request!==clockChoice)return;
+          setClockBusy(false);
           memoryScenes.set(moment.id,setting);
         }catch(error){
+          setClockBusy(false);
           console.info("Unable to open the memory",error);
           clockStatus.textContent="这一刻暂时无法打开";
           return;
@@ -1182,7 +1187,7 @@ async function start() {
     if(stairsGuide.hidden===showStairs)stairsGuide.hidden=!showStairs;
     if(timeTravel)drawTimeTravel(dt);
     else {
-      if(memoryWorld)memoryWorld.tick(lowMotion.matches?0:time);
+      if(memoryWorld)memoryWorld.tick(lowMotion.matches?0:time,z);
       renderer.render(memoryWorld?.scene||scene,camera);
     }
   }
