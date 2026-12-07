@@ -13,6 +13,7 @@
 /world/desk.mjs
 /world/objects.mjs
 /world/memory-scenes.mjs
+/world/moon-pond.mjs
 /world/read.*
 /assets/*
 !/assets/first-light.webp
