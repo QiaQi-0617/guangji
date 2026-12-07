@@ -131,7 +131,8 @@ async function start() {
   const debug=gl.getExtension("WEBGL_debug_renderer_info");
   const software=debug ? /SwiftShader|llvmpipe|Software Rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)) : false;
   const compact=matchMedia("(pointer:coarse)").matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1,software?.82:compact?1.25:1.7));
+  const pixelRatio=Math.min(devicePixelRatio||1,software?.82:compact?1.25:1.7);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.22;
@@ -162,7 +163,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=southlake").catch(()=>null)
+      import("./memory-scenes.mjs?v=harbor").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -346,6 +347,7 @@ async function start() {
   function restoreFromMemory() {
     if(!memoryWorld)return;
     memoryWorld=null;
+    if(renderer.getPixelRatio()!==pixelRatio)renderer.setPixelRatio(pixelRatio);
     ({x,z,yaw,pitch,height}=clockPose);
     clockPose=null;
   }
@@ -384,7 +386,10 @@ async function start() {
   }
   function enterMemory(setting) {
     if(!setting){restoreFromMemory();return;}
-    if(!memoryWorld)clockPose={x,z,yaw,pitch,height};
+    if(!memoryWorld){
+      clockPose={x,z,yaw,pitch,height};
+      if(pixelRatio>1.42)renderer.setPixelRatio(1.42);
+    }
     memoryWorld=setting;
     [x,z]=setting.spawn;
     height=eye();
@@ -456,7 +461,7 @@ async function start() {
       dissolve.render("to-clock",travel.source.scene,sourceView,scene,clockView,travel.elapsed/opening);
     }else if(travel.elapsed>=turnEnd){
       setView(destinationView,travel.destinationPose);
-      travel.next.tick(time,travel.destinationPose.z);
+      travel.next.tick(time,travel.destinationPose.z,travel.destinationPose.x);
       dissolve.render("from-clock",scene,clockView,travel.next.scene,destinationView,(travel.elapsed-turnEnd)/crossing);
     }else{
       dissolve.clear();
@@ -468,7 +473,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=southlake-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=harbor-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -483,7 +488,7 @@ async function start() {
         try{
           clockStatus.textContent="正在翻开这一刻";
           setClockBusy(true);
-          setting=await entry.build();
+          setting=await entry.build({compact,software});
           if(!clockOpen||request!==clockChoice)return;
           setClockBusy(false);
           memoryScenes.set(moment.id,setting);
@@ -1154,6 +1159,12 @@ async function start() {
     camera.position.set(x,Math.min(cameraHeight,Math.max(eye(),headroom())),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
+    if(memoryWorld&&!timeTravel){
+      if(!photoDialog.open)selectTarget(hoverTarget??targetAt(0,0)??nearbyPhoto());
+      memoryWorld.tick(lowMotion.matches?0:time,z,x);
+      renderer.render(memoryWorld.scene,camera);
+      return;
+    }
     if(time>=climateUpdate){updateClimate();climateUpdate=time+.12;}
     if(pickup)animatePickup();
     const angle=doorOpen?1.48:0;
@@ -1192,10 +1203,7 @@ async function start() {
     shelfWrite.hidden=!(unlocked&&showStairs&&byShelf());
     if(stairsGuide.hidden===showStairs)stairsGuide.hidden=!showStairs;
     if(timeTravel)drawTimeTravel(dt);
-    else {
-      if(memoryWorld)memoryWorld.tick(lowMotion.matches?0:time,z);
-      renderer.render(memoryWorld?.scene||scene,camera);
-    }
+    else renderer.render(scene,camera);
   }
   const reticle=document.getElementById("reticle");
   status.hidden=true;worldControls.hidden=false;reticle.hidden=false;
