@@ -168,7 +168,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=straits").catch(()=>null)
+      import("./memory-scenes.mjs?v=seabirds").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -482,7 +482,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=straits-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=seabirds-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -579,7 +579,7 @@ async function start() {
       camera.lookAt(view.lookAt);
       camera.updateMatrixWorld();
     }
-    memoryWorld.tick(time,camera.position.z,camera.position.x);
+    memoryWorld.tick(lowMotion.matches?0:time,camera.position.z,camera.position.x,true);
     renderer.render(memoryWorld.scene,camera);
   }
 
