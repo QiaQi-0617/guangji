@@ -26,6 +26,7 @@ const photoDialog = document.getElementById("memory-photo");
 const photoWalk = document.getElementById("clock-photos");
 const memoryFerryButton = document.getElementById("clock-ferry");
 const clockAreas=document.getElementById("clock-areas");
+const clockLinks=document.getElementById("clock-links");
 const clockStart = document.getElementById("clock-start");
 const clockTools = document.getElementById("clock-tools");
 const clockStatus = document.getElementById("clock-status");
@@ -169,7 +170,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=cloud-coast").catch(()=>null)
+      import("./memory-scenes.mjs?v=mountain-pass").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -202,7 +203,7 @@ async function start() {
   const sourceView=new THREE.PerspectiveCamera();
   const clockView=new THREE.PerspectiveCamera();
   const destinationView=new THREE.PerspectiveCamera();
-  let memoryVoyage=null,areaTravel=null;
+  let memoryVoyage=null,areaTravel=null,lastPassage=null,observation=null,crouch=0;
   let time=0,lastFrame=performance.now(),aim=null,hoverTarget=null,drag=null,clock=0;
   let route=[],onArrival=null,guideLabel="",doorAtRest=true;
   let pickup=null,currentBook=null,readingItem=null;
@@ -382,6 +383,9 @@ async function start() {
     memoryFerryButton.hidden=true;
     clockAreas.hidden=true;
     clockAreas.replaceChildren();
+    clockLinks.hidden=true;
+    clockLinks.replaceChildren();
+    observation=null;
     clockTools.hidden=true;
     page.classList.remove("clock-ready");
     worldControls.classList.remove("using-clock","visited-moment");
@@ -423,18 +427,57 @@ async function start() {
       button.addEventListener("click",event=>openArea(index,event.detail===0));
       return button;
     }));
+    const passages=memoryWorld?.passages??[];
+    clockLinks.hidden=passages.length===0;
+    clockLinks.replaceChildren(...passages.map(passage=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=passage.auto?passage.label:"走到"+passage.dockName;
+      button.addEventListener("click",()=>walkToPassage(passage));
+      return button;
+    }));
   }
-  function openArea(index,restoreFocus) {
+  function showAreaTitle() {
+    clockStatus.textContent=memoryCatalogue[selectedMoment.id].title+" · "+memoryWorld.name;
+  }
+  function walkToPassage(passage,board=false) {
+    if(areaTravel||timeTravel||memoryVoyage||photoDialog.open)return;
+    freeze();
+    observation=null;
+    selectTarget(null);
+    showAreaTitle();
+    const [px,pz]=passage.position;
+    const arrive=()=>{
+      if(passage.auto||board){followPassage(passage);return;}
+      face(...passage.dockView);
+      selectTarget(passage.target);
+    };
+    if(Math.hypot(px-x,pz-z)<.18){arrive();return;}
+    const path=findWalk({x,z,above:false},passage,(_,__,___,tx,tz)=>memoryWorld.free(tx,tz));
+    if(!path.length)return;
+    route=path;
+    onArrival=arrive;
+  }
+  function followPassage(passage) {
+    const next=memoryWorld.areas[passage.to];
+    const landing=next.passages.find(candidate=>candidate.key===passage.key&&candidate.to===memoryWorld.areaIndex);
+    if(landing)openArea(passage.to,false,{passage,landing});
+  }
+  function openArea(index,restoreFocus,connection=null) {
     if(!memoryWorld?.areas||index===memoryWorld.areaIndex||areaTravel||timeTravel||memoryVoyage||photoDialog.open)return;
     freeze();
     stopClockDrag();
     selectTarget(null);
+    observation=null;
     const next=memoryWorld.areas[index];
+    const end=connection?{...connection.landing.arrival,floor:next.floor}:next;
     areaTravel={
-      index,restoreFocus,elapsed:0,next,
-      sourcePose:{x,z,yaw,pitch,height:camera.position.y},destinationPose:memoryView(next)
+      index,restoreFocus,elapsed:0,next,connection,
+      sourcePose:{x,z,yaw,pitch,height:camera.position.y},destinationPose:memoryView(end)
     };
+    if(connection)lastPassage=connection.passage;
     if(lowMotion.matches){finishAreaTravel(true);return;}
+    if(connection)clockStatus.textContent=connection.passage.auto?"穿过山口":connection.passage.label;
     setClockBusy(true);
   }
   function finishAreaTravel(visit) {
@@ -442,32 +485,59 @@ async function start() {
     areaTravel=null;
     dissolve.clear();
     setClockBusy(false);
+    travel.connection?.passage.reset?.();
+    travel.connection?.landing.reset?.();
     if(visit){
       memoryWorld.activate(travel.index);
       ({x,z,yaw,pitch,height}=travel.destinationPose);
+      crouch=0;
       nextView=0;
       showAreas();
       refreshWalkButton();
-      clockStatus.textContent=memoryCatalogue[selectedMoment.id].title+" · "+memoryWorld.name;
+      lastPassage=travel.connection?.landing??null;
     }
+    showAreaTitle();
     if(travel.restoreFocus)clockAreas.children[travel.index]?.focus({preventScroll:true});
   }
   function drawAreaTravel(dt) {
     const travel=areaTravel;
     travel.elapsed+=dt;
-    const length=1.42;
+    const length=travel.connection?(travel.connection.passage.auto?1.84:7.8):1.42;
     if(travel.elapsed>=length){finishAreaTravel(true);return;}
     const {sourcePose,destinationPose,next}=travel;
+    if(travel.connection){
+      const {passage,landing}=travel.connection,progress=travel.elapsed/length;
+      const before=passage.view(Math.min(1,progress/.65),false,time);
+      const after=landing.view(Math.max(0,(progress-.35)/.65),true,time);
+      const embark=THREE.MathUtils.smoothstep(progress,0,.115);
+      const disembark=THREE.MathUtils.smoothstep(progress,.88,1);
+      setView(sourceView,blendPose(sourcePose,before,embark));
+      setView(destinationView,blendPose(after,destinationPose,disembark));
+      memoryWorld.tick(time,before.z,before.x);
+      next.tick(time,after.z,after.x);
+      if(progress<.35)renderer.render(memoryWorld.scene,sourceView);
+      else if(progress>.65)renderer.render(next.scene,destinationView);
+      else dissolve.render("memory-passage",memoryWorld.scene,sourceView,next.scene,destinationView,(progress-.35)/.30);
+      return;
+    }
     setView(sourceView,sourcePose);
     setView(destinationView,destinationPose);
     next.tick(time,destinationPose.z,destinationPose.x);
     dissolve.render("coastal-area",memoryWorld.scene,sourceView,next.scene,destinationView,travel.elapsed/length);
+  }
+  function blendPose(a,b,amount) {
+    return {
+      x:THREE.MathUtils.lerp(a.x,b.x,amount),z:THREE.MathUtils.lerp(a.z,b.z,amount),
+      height:THREE.MathUtils.lerp(a.height,b.height,amount),pitch:THREE.MathUtils.lerp(a.pitch,b.pitch,amount),
+      yaw:a.yaw+angleDifference(b.yaw,a.yaw)*amount
+    };
   }
   function finishMoment(moment,entry,setting) {
     if(setting!==memoryWorld){enterMemory(setting);nextView=0;}
     refreshWalkButton();
     showAreas();
     selectedMoment=moment;
+    observation=null;
     handHour=moment.dialHour;
     reflectSelection();
     worldControls.classList.add("visited-moment");
@@ -533,11 +603,11 @@ async function start() {
     }
   }
   async function chooseMoment(moment) {
-    if(timeTravel)return;
+    if(timeTravel||areaTravel)return;
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=cloud-coast-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=mountain-pass-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -650,6 +720,15 @@ async function start() {
   }
   function nearbyPhoto() {
     return memoryWorld?.photos?.find(({userData:{standing:[px,pz]}})=>Math.hypot(x-px,z-pz)<.67)??null;
+  }
+  function nearbyMemoryTarget() {
+    let best=null,nearest=Infinity;
+    for(const object of memoryWorld?.targets??[]){
+      const p=object.getWorldPosition(center);
+      const distance=Math.hypot(x-p.x,z-p.z);
+      if(distance<object.userData.near&&distance<nearest){best=object;nearest=distance;}
+    }
+    return best??nearbyPhoto();
   }
   photoWalk.addEventListener("click",()=>{
     const views=memoryWorld?.stops||memoryWorld?.photos;
@@ -888,8 +967,8 @@ async function start() {
     if(below||crossing||memoryVoyage||areaTravel||timeTravel||acrossLake&&!memoryWorld)return null;
     point.set(nx,ny);ray.setFromCamera(point,camera);
     if(memoryWorld){
-      const hits=ray.intersectObjects(memoryWorld.photos||[],false);
-      return hits.find(hit=>hit.distance<4.8)?.object??null;
+      const hits=ray.intersectObjects([...(memoryWorld.photos??[]),...(memoryWorld.targets??[])],false);
+      return hits.find(({object,distance})=>distance<(object.userData.reach??4.8))?.object??null;
     }
     const roomOpen=inside();
     const allowed=[...objects,...drafts].filter(({userData:data})=>{
@@ -901,7 +980,7 @@ async function start() {
     return hits.find(hit=>hit.distance<4.45)?.object??null;
   }
   function use(object) {
-    if(!object||photoDialog.open||noteDialog.open||notebookDialog.open||pickup||entrance.open)return;
+    if(!object||areaTravel||memoryVoyage||timeTravel||photoDialog.open||noteDialog.open||notebookDialog.open||pickup||entrance.open)return;
     if(!unlocked){askAtDoor(object.userData.kind==="door"?"door":"scope");return;}
     if(object.userData.kind==="door"){
       if(doorOpen && Math.abs(z-5.6)<1.15)return;
@@ -913,6 +992,19 @@ async function start() {
     clearRoute();
     clearCameraLook();
     const data=object.userData;
+    if(data.kind==="memory-passage"){
+      if(memoryWorld?.targets?.includes(object)&&object.getWorldPosition(center).distanceTo(camera.position)<data.reach)walkToPassage(data.passage,true);
+      return;
+    }
+    if(data.kind==="memory-wildlife"){
+      if(!memoryWorld?.targets?.includes(object)||object.getWorldPosition(center).distanceTo(camera.position)>data.reach)return;
+      const response=data.react(time,x,z,lowMotion.matches);
+      if(!response)return;
+      observation={until:time+4.05};
+      turnToward={yaw:Math.atan2(x-center.x,z-center.z),pitch:Math.atan2(center.y-eye()+.34,Math.hypot(x-center.x,z-center.z))};
+      clockStatus.textContent=response;
+      return;
+    }
     if(data.kind==="memory-photo"){showPhoto(object);return;}
     if(data.kind==="manuscript-index"){pen.shelf();return;}
     if(data.kind==="manuscript"){pen.edit(data.manuscriptId,data.label);return;}
@@ -1086,7 +1178,7 @@ async function start() {
       return;
     }
     if((event.code==="KeyE"||event.code==="Enter"&&event.target===page)&&!event.repeat){
-      event.preventDefault();use(aim??nearbyPhoto());
+      event.preventDefault();use(aim??nearbyMemoryTarget());
     }
   });
   addEventListener("keyup",event=>{
@@ -1104,11 +1196,11 @@ async function start() {
   for(const button of document.querySelectorAll("[data-move]")){
     const key=button.dataset.move;
     button.addEventListener("pointerdown",event=>{
-      event.preventDefault();if(crossing||timeTravel)return;
+      event.preventDefault();if(crossing||timeTravel||areaTravel)return;
       button.setPointerCapture(event.pointerId);clearRoute();movement.add(key);
     });
     for(const name of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(name,()=>movement.delete(key));
-    button.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();if(!crossing&&!timeTravel){clearRoute();movement.add(key);}}});
+    button.addEventListener("keydown",event=>{if(event.code==="Space"||event.code==="Enter"){event.preventDefault();if(!crossing&&!timeTravel&&!areaTravel){clearRoute();movement.add(key);}}});
     button.addEventListener("keyup",event=>{if(event.code==="Space"||event.code==="Enter")movement.delete(key);});
     button.addEventListener("blur",()=>movement.delete(key));
   }
@@ -1270,17 +1362,32 @@ async function start() {
     if(memoryVoyage){drawVoyage(dt);return;}
     if(areaTravel){drawAreaTravel(dt);return;}
     const steps=Math.max(1,Math.ceil(dt/.022));
-    for(let step=0;step<steps;step++)drive(dt/steps);
+    for(let step=0;step<steps&&!areaTravel;step++)drive(dt/steps);
+    if(areaTravel)return;
+    if(memoryWorld?.passages){
+      const gate=memoryWorld.passages.find(({auto,position:[px,pz]})=>auto&&Math.hypot(x-px,z-pz)<.40);
+      if(!gate)lastPassage=null;
+      else if(gate!==lastPassage&&!timeTravel&&!jump.airborne){
+        followPassage(gate);
+        return;
+      }
+    }
+    if(observation&&(time>=observation.until||movement.size||route.length)){
+      observation=null;
+      if(memoryWorld?.areas)showAreaTitle();
+    }
+    crouch+=((observation ? .34 : 0)-crouch)*Math.min(1,dt*(lowMotion.matches?40:4.7));
     height+=(eye()-height)*Math.min(1,dt*13);
     const walking=route.length||movement.has("forward")||movement.has("back");
     const bob=walking&&!lowMotion.matches&&!jump.airborne?Math.sin(clock)*.013:0;
-    const cameraHeight=!crossing&&jump.airborne?eye()+jumpHeight:height+bob;
+    const cameraHeight=!crossing&&jump.airborne?eye()+jumpHeight:height+bob-crouch;
     camera.position.set(x,Math.min(cameraHeight,Math.max(eye(),headroom())),z);
     camera.rotation.set(pitch,yaw,0,"YXZ");
     camera.updateMatrixWorld();
     if(memoryWorld&&!timeTravel){
-      if(!photoDialog.open)selectTarget(hoverTarget??targetAt(0,0)??nearbyPhoto());
-      memoryWorld.tick(lowMotion.matches?0:time,z,x);
+      memoryWorld.tick(lowMotion.matches?0:time,z,x,false,time);
+      for(const object of memoryWorld.targets??[])object.updateWorldMatrix(true,false);
+      if(!photoDialog.open)selectTarget(hoverTarget??targetAt(0,0)??nearbyMemoryTarget());
       renderer.render(memoryWorld.scene,camera);
       return;
     }

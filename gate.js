@@ -71,7 +71,7 @@ async function unlock(code){
   const until=Date.now()+lifetime;
   await stored("write",{key,until,box});
   if(version!==revision)return {error:"locked"};
-  session={key,files,until};
+  session={key,files,until,memoriesCurrent:true};
   return {until};
 }
 async function lock(){
@@ -102,9 +102,33 @@ function denied(request){
   if(request.mode==="navigate")return Response.redirect(new URL("?door",scope),302);
   return new Response("Locked",{status:403,headers:{"Cache-Control":"no-store"}});
 }
+async function refreshMemories(current){
+  if(current.memoriesCurrent)return;
+  current.refreshingMemories??=(async()=>{
+    try{
+      const response=await fetch(new URL("vault/seal.json",scope),{cache:"no-store"});
+      if(!response.ok)return;
+      const {box}=await response.json();
+      const files=await directory(current.key,box);
+      if(session===current&&Date.now()<current.until){
+        current.files=files;
+        current.memoriesCurrent=true;
+      }
+    }catch{
+      // Offline sessions can still use their cached encrypted files.
+    }finally{
+      current.refreshingMemories=null;
+    }
+  })();
+  await current.refreshingMemories;
+}
 async function serve(request,name){
   const current=await active();
   if(!current)return denied(request);
+  if(name==="world/memory-scenes.mjs"||name==="world/lianyungang.mjs"){
+    await refreshMemories(current);
+    if(session!==current||Date.now()>=current.until)return denied(request);
+  }
   const item=current.files[name];
   if(!item?.id)return new Response(null,{status:404});
   const response=await fetch(new URL("vault/"+item.id,scope));

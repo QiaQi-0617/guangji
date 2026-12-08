@@ -325,8 +325,9 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #clock-tools button { min-height:38px; padding:5px 10px; font-size:.85rem; }
 #clock-tools button:hover { color:#fff4d9; background:#b99b6326; }
 #clock-areas { border-bottom:1px solid #e7dfbd33; padding-bottom:2px; }
-#clock-areas[hidden] { display:none; }
-#clock-areas button { min-height:32px; }
+#clock-areas[hidden], #clock-links[hidden] { display:none; }
+#clock-areas button, #clock-links button { min-height:32px; }
+#clock-links button { color:#d4ceb5; font-size:.78rem; }
 #clock-areas button[aria-current=true] { color:#fff3d0; background:#c3aa702b; }
 #world:has(.visited-moment) #clock-tools {
   padding:7px clamp(9px,2vw,16px) 5px;
@@ -379,4 +380,6 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #memory-photo button:disabled { opacity:.36; cursor:default; }
 #lakeside:has(#world.clock-ready) #interaction { bottom:max(116px,18vh); }
 @media(pointer:coarse) { #lakeside:has(#world.clock-ready) #interaction { bottom:210px; } }
+#lakeside:has(#clock-links:not([hidden])) #interaction { bottom:max(176px,22vh); }
+@media(pointer:coarse) { #lakeside:has(#clock-links:not([hidden])) #interaction { bottom:260px; } }
 @media(prefers-reduced-motion:reduce) { #memory-photo[open] { animation:none; } }
