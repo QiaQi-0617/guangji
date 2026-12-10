@@ -125,7 +125,7 @@ async function refreshMemories(current){
 async function serve(request,name){
   const current=await active();
   if(!current)return denied(request);
-  if(name==="world/memory-scenes.mjs"||name==="world/lianyungang.mjs"){
+  if(/^world\/(?:memory-scenes|lianyungang|wuxi)\.mjs$/.test(name)){
     await refreshMemories(current);
     if(session!==current||Date.now()>=current.until)return denied(request);
   }
@@ -158,7 +158,7 @@ self.addEventListener("fetch",event=>{
   try{name=decodeURIComponent(name);}catch{return;}
   if(!name||name==="index.html"||name==="gate.js"||name.startsWith("vault/")||
     ["assets/first-light.webp","assets/starlight/amber.webp","assets/type/folio.woff","assets/type/OFL.txt"].includes(name))return;
-  if(name.startsWith("world/")&&!/^world\/(?:collection|objects|desk|read|memory-scenes|moon-pond|lianyungang)\./.test(name))return;
+  if(name.startsWith("world/")&&!/^world\/(?:collection|objects|desk|read|memory-scenes|moon-pond|lianyungang|wuxi)\./.test(name))return;
   if(!/^(?:works|scripts|notes|projects|assets|world)\//.test(name)&&!/^[-\w]+\.(?:html|css|js)$/.test(name))return;
   if(name.endsWith("/"))name+="index.html";
   event.respondWith(serve(event.request,name).catch(()=>new Response("Unavailable",{status:503})));

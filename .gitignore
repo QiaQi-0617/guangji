@@ -15,6 +15,7 @@
 /world/memory-scenes.mjs
 /world/moon-pond.mjs
 /world/lianyungang.mjs
+/world/wuxi.mjs
 /world/read.*
 /assets/*
 !/assets/first-light.webp

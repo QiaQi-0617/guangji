@@ -1,8 +1,9 @@
-// These positions reserve the three display bays. Dates and memories can be added later.
+// Dial positions stay fixed as new memories are added.
 export const moments = [
   {id:"first",dialHour:2},
   {id:"second",dialHour:6},
-  {id:"third",dialHour:10}
+  {id:"third",dialHour:10},
+  {id:"fourth",dialHour:0}
 ];
 
 export function dialHour(dx,dy) {
