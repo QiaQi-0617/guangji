@@ -126,7 +126,7 @@ async function refreshMemories(current){
 async function serve(request,name){
   const current=await active();
   if(!current)return denied(request);
-  if(memorySources.has(name)){
+  if(memorySources.has(name)||name.startsWith("assets/keepsakes/")){
     await refreshMemories(current);
     if(session!==current||Date.now()>=current.until)return denied(request);
   }
