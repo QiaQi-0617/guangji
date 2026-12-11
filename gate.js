@@ -103,8 +103,11 @@ function denied(request){
   if(request.mode==="navigate")return Response.redirect(new URL("?door",scope),302);
   return new Response("Locked",{status:403,headers:{"Cache-Control":"no-store"}});
 }
-async function refreshMemories(current){
-  if(current.memoriesCurrent)return;
+async function refreshMemories(current,edition){
+  if(current.memoriesCurrent&&(!edition||!current.memoryEdition||current.memoryEdition===edition)){
+    if(edition)current.memoryEdition=edition;
+    return;
+  }
   current.refreshingMemories??=(async()=>{
     try{
       const response=await fetch(new URL("vault/seal.json",scope),{cache:"no-store"});
@@ -114,6 +117,7 @@ async function refreshMemories(current){
       if(session===current&&Date.now()<current.until){
         current.files=files;
         current.memoriesCurrent=true;
+        current.memoryEdition=edition??current.memoryEdition;
       }
     }catch{
       // Offline sessions can still use their cached encrypted files.
@@ -127,7 +131,9 @@ async function serve(request,name){
   const current=await active();
   if(!current)return denied(request);
   if(memorySources.has(name)||name.startsWith("assets/keepsakes/")){
-    await refreshMemories(current);
+    const edition=name==="world/memory-scenes.mjs"
+      ?new URL(request.url).searchParams.get("v")?.replace(/-ready$/,""):null;
+    await refreshMemories(current,edition);
     if(session!==current||Date.now()>=current.until)return denied(request);
   }
   const item=current.files[name];
