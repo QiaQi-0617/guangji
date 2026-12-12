@@ -2,11 +2,13 @@ import * as THREE from "./vendor/three.module.js";
 
 const daylightPalette = `
   vec3 airColor(float y,float day,float dusk,float dawn,float autumn){
-    vec3 zenith=mix(vec3(.013,.024,.066),vec3(.091,.249,.496),day);
-    vec3 horizon=mix(vec3(.062,.108,.186),vec3(.52,.69,.80),day);
+    vec3 zenith=mix(vec3(.003,.007,.034),vec3(.038,.164,.427),day);
+    vec3 horizon=mix(vec3(.036,.081,.149),vec3(.57,.76,.87),day);
     vec3 blush=mix(vec3(.25,.105,.052),vec3(.22,.139,.143),dawn);
     horizon+=dusk*blush*(.86+.27*autumn);
-    return mix(horizon,zenith,smoothstep(-.035,.67,y));
+    horizon=mix(horizon,vec3(.89,.374,.174)+dawn*vec3(.04,.087,.137),.69*dusk);
+    vec3 sky=mix(horizon,zenith,smoothstep(-.058,.60,y));
+    return mix(sky,vec3(.192,.102,.244),dusk*.57*exp(-pow(abs(y-.27)*7.2,2.)));
   }
   float hash(vec2 p){
     return fract(sin(dot(p,vec2(124.1,317.7)))*43758.54);
@@ -73,6 +75,21 @@ export const skyFragment = `
     silk+=vec3(.06,.088,.128)*pow(lunar,38.)*night +
       warm*vec3(.33,.145,.06)+afterglow*vec3(.26,.114,.083);
     color=mix(color,silk,veil);
+    // Perspective cloud deck. Light catches the ragged lower edge at sunset.
+    vec2 uvSky=d.xz/(.16+max(d.y,0.))*vec2(1.4,2.2)+time*vec2(.004,.009);
+    float curls=softNoise(uvSky*1.9)+.46*softNoise(uvSky*4.2)+.21*softNoise(uvSky*9.4)+.09*softNoise(uvSky*24.);
+    float cloudMass=smoothstep(.84,1.24,curls)*smoothstep(.01,.13,d.y);
+    float edgeLight=exp(-abs(curls-.94)*8.);
+    vec3 cloudTone=mix(vec3(.041,.068,.142),vec3(.87,.89,.87),day);
+    cloudTone=mix(cloudTone,vec3(.24,.13,.237)+vec3(.91,.47,.233)*edgeLight,dusk*.86);
+    color=mix(color,cloudTone,cloudMass*(.23+.37*day+.49*dusk));
+    color+=dusk*vec3(.35,.113,.054)*exp(-abs(d.y-.146)*9.)*(.38+.62*bearing);
+    if(night>.02){
+      float plane=dot(d,normalize(vec3(.66,.63,.41)));
+      float nebula=softNoise(d.xy*8.+d.z*3.)+.5*softNoise(d.yz*16.)+.2*softNoise(d.xz*54.);
+      float dust=exp(-abs(plane+.14*(nebula-.8))*8.)*smoothstep(.14,.48,d.y);
+      color+=night*dust*vec3(.055,.054,.14)*smoothstep(.37,1.4,nebula);
+    }
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
   }
@@ -136,6 +153,12 @@ export const waterFragment = `
     float gold=(pow(sunSpec,245.)*.22+pow(sunSpec,1070.)*.56)*glitter*sunAbove;
     water+=silver*vec3(.67,.83,1.0)*night;
     water+=gold*mix(vec3(.61,.79,.91),vec3(1.,.62,.32),dusk);
+    vec2 streak=p*vec2(2.6,9.4)+vec2(sin(phase*.47+p.y),phase*.79);
+    float shards=smoothstep(.57,.97,softNoise(streak));
+    float track=pow(max(0.,dot(azimuth,normalize(skyLight.xz))),72.);
+    float shimmer=track*exp(-abs(skyLight.y-reflected.y)*4.1)*shards;
+    water+=vec3(1.,.65,.29)*shimmer*(.17*day+1.19*dusk);
+    water+=vec3(.45,.67,1.)*night*shards*pow(moonSpec,86.)*.63;
     float seams=pow(.5+.5*sin(waveB*2.+.65*sin(waveA)+.16*sin(rippleA)),14.);
     water+=vec3(.017,.036,.052)*seams*(1.-far)*(.57+day*.44);
 

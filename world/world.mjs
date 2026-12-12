@@ -1,13 +1,14 @@
+import {createOptics} from "./optics.mjs?v=afterlight";
 import {createPhotoViewer} from "./memory-photos.mjs?v=landmarks";
-import {createSceneTransition} from "./scene-transition.mjs?v=hourglass";
+import {createSceneTransition} from "./scene-transition.mjs?v=afterlight";
 import {closestMoment,moments} from "./moments.mjs?v=canal-lanterns";
-import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=canal-lanterns";
+import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=afterlight";
 import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
 import {worldMaterials} from "./materials.mjs?v=timber";
-import {buildOutside} from "./outside.mjs?v=fourseasons";
-import {buildCabin} from "./cabin.mjs?v=quill";
+import {buildOutside} from "./outside.mjs?v=afterlight";
+import {buildCabin} from "./cabin.mjs?v=afterlight";
 import {terrain,findWalk,isInside,jumper} from "./walk.mjs?v=quill";
 import {destinations,places} from "./places.mjs?v=cedar";
 
@@ -170,7 +171,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=autumn-quays").catch(()=>null)
+      import("./memory-scenes.mjs?v=afterlight").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -199,7 +200,8 @@ async function start() {
   const memoryScenes=new Map();
   let nextView=0;
   const photoViewer=createPhotoViewer(photoDialog);
-  const dissolve=createSceneTransition(renderer);
+  const draw=createOptics(renderer,software||compact);
+  const dissolve=createSceneTransition(renderer,draw);
   const sourceView=new THREE.PerspectiveCamera();
   const clockView=new THREE.PerspectiveCamera();
   const destinationView=new THREE.PerspectiveCamera();
@@ -515,8 +517,8 @@ async function start() {
       setView(destinationView,blendPose(after,destinationPose,disembark));
       memoryWorld.tick(time,before.z,before.x);
       next.tick(time,after.z,after.x);
-      if(progress<.35)renderer.render(memoryWorld.scene,sourceView);
-      else if(progress>.65)renderer.render(next.scene,destinationView);
+      if(progress<.35)draw(memoryWorld.scene,sourceView);
+      else if(progress>.65)draw(next.scene,destinationView);
       else dissolve.render("memory-passage",memoryWorld.scene,sourceView,next.scene,destinationView,(progress-.35)/.30);
       return;
     }
@@ -589,7 +591,7 @@ async function start() {
       cancelTimeTravel();
       travel.finish();
       setView(destinationView,travel.destinationPose);
-      renderer.render(memoryWorld?.scene||scene,destinationView);
+      draw(memoryWorld?.scene||scene,destinationView);
     }else if(travel.elapsed<opening){
       setView(sourceView,travel.sourcePose);
       dissolve.render("to-clock",travel.source.scene,sourceView,scene,clockView,travel.elapsed/opening);
@@ -599,7 +601,7 @@ async function start() {
       dissolve.render("from-clock",scene,clockView,travel.next.scene,destinationView,(travel.elapsed-turnEnd)/crossing);
     }else{
       dissolve.clear();
-      renderer.render(scene,clockView);
+      draw(scene,clockView);
     }
   }
   async function chooseMoment(moment) {
@@ -607,7 +609,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=autumn-quays-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=afterlight-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -706,7 +708,7 @@ async function start() {
       camera.updateMatrixWorld();
     }
     memoryWorld.tick(lowMotion.matches?0:time,camera.position.z,camera.position.x,true);
-    renderer.render(memoryWorld.scene,camera);
+    draw(memoryWorld.scene,camera);
   }
 
 
@@ -1259,7 +1261,21 @@ async function start() {
       return;
     }
     if(drag?.id!==event.pointerId)return;
-    if(drag.distance<5)use(pointerTarget(event));
+    if(drag.distance<5){
+      const hit=pointerTarget(event);
+      if(hit)use(hit);
+      else if(!lowMotion.matches&&!timeTravel&&!memoryVoyage&&!areaTravel&&!crossing&&
+          (memoryWorld||!clockOpen&&!below&&!inside())){
+        const active=(memoryWorld?.scene||scene).userData;
+        if(active.touchWater&&active.waterSurfaces){
+          const bounds=canvas.getBoundingClientRect();
+          point.set((event.clientX-bounds.left)*2/bounds.width-1,1-(event.clientY-bounds.top)*2/bounds.height);
+          ray.setFromCamera(point,camera);
+          const splash=ray.intersectObjects(active.waterSurfaces,false)[0];
+          if(splash&&splash.distance<40)active.touchWater(splash.point.x,splash.point.z);
+        }
+      }
+    }
     clearCameraLook();
   });
   function cancelPointer(event){
@@ -1389,7 +1405,7 @@ async function start() {
       memoryWorld.tick(lowMotion.matches?0:time,z,x,false,time);
       for(const object of memoryWorld.targets??[])object.updateWorldMatrix(true,false);
       if(!photoDialog.open)selectTarget(hoverTarget??targetAt(0,0)??nearbyMemoryTarget());
-      renderer.render(memoryWorld.scene,camera);
+      draw(memoryWorld.scene,camera);
       return;
     }
     if(time>=climateUpdate){updateClimate();climateUpdate=time+.12;}
@@ -1430,7 +1446,7 @@ async function start() {
     shelfWrite.hidden=!(unlocked&&showStairs&&byShelf());
     if(stairsGuide.hidden===showStairs)stairsGuide.hidden=!showStairs;
     if(timeTravel)drawTimeTravel(dt);
-    else renderer.render(scene,camera);
+    else draw(scene,camera);
   }
   const reticle=document.getElementById("reticle");
   status.hidden=true;worldControls.hidden=false;reticle.hidden=false;

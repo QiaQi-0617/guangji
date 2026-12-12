@@ -47,6 +47,7 @@ const fireFragment = `
 export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   const room = new THREE.Group();
   scene.add(room);
+  room.userData.reflectExterior=true;
   const random=randomSource(248);
   const clickable = [];
   function box(parent, mat, w,h,d,x,y,z) {
@@ -101,11 +102,14 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   const cellar=buildCellar(room,m,box);
   for(const [w,h2,d,y,z] of [[2.75,.16,1.05,.12,6],[2.88,.13,.44,-.004,6.69]]) block(m.trim,w,h2,d,0,y,z);
 
-  const roofSnow=[];
+  const roofSnow=[],snowSheets=[];
   const roofAngle=.40, roofSpan=7.84;
   for(const side of [-1,1]){
     const roof=block(m.slate,roofSpan,.19,12.75,side*3.55,5.00,0);
     roof.rotation.z=side*-roofAngle;
+    const drift=block(m.snow,roofSpan+.046,.125,12.84,side*3.55,5.10,0);
+    drift.rotation.z=roof.rotation.z;
+    snowSheets.push(drift);
     for(const z of [-6.31,6.31]){
       const fascia=block(m.trim,roofSpan+.12,.24,.14,side*3.55,4.97,z);
       fascia.rotation.z=roof.rotation.z;
@@ -176,6 +180,21 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   solid(-6.62,6.62,-5.75,-5.40);
   solid(-6.62,-.94,5.39,5.80);solid(.94,6.62,5.39,5.80);
 
+  // Pegged rafters give the firelight a succession of reveals across the ceiling.
+  const pegs=new THREE.InstancedMesh(new THREE.SphereGeometry(.037,7,5),m.iron,20);
+  const pivot=new THREE.Object3D();
+  let peg=0;
+  for(const z of [-4.17,-2.04,.10,2.24,4.38]){
+    for(const side of [-1,1]){
+      block(m.trim,6.87,.21,.18,side*3.1,5.01,z).rotation.z=-side*roofAngle;
+      block(m.trim,.18,1.04,.17,side*6.28,3.12,z);
+      block(m.shelf,.15,1.62,.14,side*5.82,3.37,z).rotation.z=side*.76;
+      for(const y of [3.04,3.51]){
+        pivot.position.set(side*6.18,y,z+.096);pivot.updateMatrix();pegs.setMatrixAt(peg++,pivot.matrix);
+      }
+    }
+  }
+  room.add(pegs);
   // Stone chimney breast, with an open hearth and timber mantel.
   block(m.iron,2.94,2.88,.10,-3.48,1.74,-5.43);
   for(let row=0;row<10;row++){
@@ -188,7 +207,7 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
       stone.rotation.z=(random()-.5)*.07;
     }
   }
-    for(let row=0;row<10;row++){
+  for(let row=0;row<10;row++){
     for(let col=0;col<5;col++)block(m.stone[(row+col)%4],.46,.269,.37,-4.49+col*.46,3.21+row*.28,-5.05);
   }
   for(let step=0;step<11;step++){
@@ -197,6 +216,15 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
     arch.rotation.z=(a-Math.PI/2)*.53;
   }
   block(m.shelf,4.15,.18,.70,-3.48,2.28,-4.60);
+  // Blackened firebrick seals the spaces behind the individual arch stones.
+  const inner=new THREE.MeshStandardMaterial({color:0x211a19,roughness:1});
+  block(inner,2.84,1.95,.063,-3.47,1.31,-5.09);
+  for(const side of [-1,1]){
+    block(inner,.086,1.51,.82,-3.47+side*1.23,1.23,-4.73);
+    block(m.iron,.071,.098,1.17,-3.47+side*.71,.56,-4.43);
+    block(m.iron,.092,.42,.096,-3.47+side*.71,.74,-3.92);
+  }
+  block(m.iron,1.53,.059,.067,-3.47,.78,-3.92);
   block(m.stone[1],3.9,.21,1.38,-3.45,.30,-4.43);
   block(m.stone[2],3.64,.09,1.27,-3.45,.44,-4.44);
   solid(-5.40,-1.46,-5.45,-3.72);
@@ -204,8 +232,8 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
   // The stone flue continues through the roof to an open, capped chimney.
   const chimneyX=-3.48, chimneyZ=-4.90;
   const chimneyStone=m.stone[2];
-  block(chimneyStone,1.10,2.42,.90,chimneyX,5.99,chimneyZ);
-  for(let row=0;row<9;row++){
+  block(chimneyStone,1.10,3.51,.90,chimneyX,6.535,chimneyZ);
+  for(let row=0;row<13;row++){
     const y=5.04+row*.254;
     for(const side of [-1,1]){
       for(let column=0;column<3;column++){
@@ -219,12 +247,12 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
       }
     }
   }
-  block(m.iron,1.30,.13,1.12,chimneyX,7.27,chimneyZ);
+  block(m.iron,1.30,.13,1.12,chimneyX,8.36,chimneyZ);
   for(const x of [chimneyX-.46,chimneyX+.46])
-    block(m.stone[1],.20,.27,1.04,x,7.45,chimneyZ);
+    block(m.stone[1],.20,.27,1.04,x,8.54,chimneyZ);
   for(const z of [chimneyZ-.40,chimneyZ+.40])
-    block(m.stone[1],.79,.27,.21,chimneyX,7.45,z);
-  const cap=block(m.snow,1.38,.034,1.16,chimneyX,7.35,chimneyZ);
+    block(m.stone[1],.79,.27,.21,chimneyX,8.54,z);
+  const cap=block(m.snow,1.38,.034,1.16,chimneyX,8.44,chimneyZ);
   roofSnow.push(cap);
   buildLoft(room,m,box);
 
@@ -363,9 +391,9 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
     flameUniforms.forEach(uniform=>{uniform.value=time;});
     chimneySmoke.forEach((puff,i)=>{
       const age=(time*.19+i/9)%1;
-      puff.position.set(chimneyX-age*3.9,7.61+age*3.4,chimneyZ+age*.65);
+      puff.position.set(chimneyX-age*3.9,8.70+age*3.4,chimneyZ+age*.65);
       puff.scale.setScalar(.41+age*2.4);
-      puff.material.opacity=Math.sin(Math.PI*age)*.15;
+      puff.material.opacity=Math.sin(Math.PI*age)*.23;
       puff.material.rotation=age*.4;
     });
     fireLight.intensity=55+7*Math.sin(time*13)+5*Math.sin(time*23.4)+6*Math.sin(time*4.3);
@@ -384,10 +412,15 @@ export function buildCabin(scene,m,solid,courses,works,buildDesk) {
     if(enabled)fireLight.shadow.needsUpdate=true;
   }
   function updateClimate({snow,daylight,twilight}){
+    for(const sheet of snowSheets){
+      sheet.visible=snow>.28;
+      sheet.scale.y=.125*snow;
+      sheet.position.y=5.054+.066*snow;
+    }
     for(const patch of roofSnow){patch.visible=snow>.08;patch.scale.x=.45+.55*snow;}
     windowLight.intensity=15+daylight*34;
     windowLight.color.set(0x849dce).lerp(warmWindow,daylight*.75+twilight*.14);
-    lamp.intensity=26-daylight*18;
+    lamp.intensity=19-daylight*12;
   }
   const warmWindow=new THREE.Color(0xffd6ac);
   return {shelveManuscripts,cellar,door,clickable,tick,lightInterior,updateClimate};

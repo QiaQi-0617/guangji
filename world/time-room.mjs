@@ -77,6 +77,30 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
   const dial=new THREE.Mesh(new THREE.PlaneGeometry(3.08,3.08),markMaterial);
   dial.position.z=.061;
   face.add(dial);
+  const tracery=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),gold,72);
+  const stamp=new THREE.Object3D();
+  for(let j=0;j<72;j++){
+    const a=tau*j/72,large=j%6===0;
+    stamp.position.set(1.49*Math.sin(a),1.49*Math.cos(a),.064);
+    stamp.rotation.z=-a;
+    stamp.scale.set(large?.023:.011,large?.068:.021,.017);
+    stamp.updateMatrix();tracery.setMatrixAt(j,stamp.matrix);
+  }
+  face.add(tracery);
+  const inlay=ring(1.088,.005,gold);
+  inlay.position.z=.052;face.add(inlay);
+  const pin=ring(.105,.015,bronze);
+  pin.position.z=.121;face.add(pin);
+  // Let a soft cone of brass light settle on the boards beneath the dial.
+  const glint=new THREE.Mesh(new THREE.PlaneGeometry(2.25,3.55),new THREE.MeshBasicMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    map:paintedTexture(128,256,(ctx,w,h)=>{
+      const grad=ctx.createRadialGradient(w*.5,h*.57,0,w*.5,h*.57,w*.5);
+      grad.addColorStop(0,"#ffb959ae");grad.addColorStop(.4,"#f3994847");grad.addColorStop(1,"#e3814500");
+      ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+    })
+  }));
+  glint.rotation.x=-Math.PI/2;glint.position.set(west+.95,sill+.027,axis);room.add(glint);
   const hours=hand(.71,.114,gold);
   const minutes=hand(1.02,.081,light);
   hours.position.z=.085;
@@ -227,7 +251,8 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
     caustic.uniforms.phase.value=selection.hour==null?hour*tau/24:faceHour*tau/12;
     caustic.uniforms.intensity.value=.46+.17*(1-daylight);
     halo.opacity=.098+.050*(1-daylight);
-    windowLight.intensity=13-5*daylight;
+    glint.material.opacity=.26+.26*(1-daylight)+.028*Math.cos(time*1.17);
+    windowLight.intensity=10-3*daylight;
     innerGlow.opacity=.28+.09*(1-daylight);
     for(let i=0;i<shelfLamps.length;i++){
       const proximity=Math.exp(-Math.abs(depth-shelfLamps[i].position.x)*.86);

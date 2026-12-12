@@ -1,14 +1,16 @@
-import {buildRidges,skyVertex,skyFragment,waterVertex,waterFragment} from "./landscape-light.mjs?v=fourseasons";
+import {buildLakeside} from "./lakeside.mjs?v=afterlight";
+import {lakeMirror,understory} from "./shallows.mjs?v=afterlight";
+import {buildRidges,skyVertex,skyFragment} from "./landscape-light.mjs?v=afterlight";
 import {stairwell} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture, randomSource} from "./materials.mjs?v=timber";
 
-import {buildBankTrees} from "./trees.mjs?v=cedar";
+import {buildBankTrees} from "./trees.mjs?v=afterlight";
 
 export function buildOutside(scene, material, solid) {
   const random = randomSource(3835);
   const colors={
-    day:{value:0},dusk:{value:0},dawn:{value:0},autumn:{value:0},wind:{value:.4},time:{value:0},
+    season:{value:0},day:{value:0},dusk:{value:0},dawn:{value:0},autumn:{value:0},wind:{value:.4},time:{value:0},
     skyLight:{value:new THREE.Vector3(-.58,.06,-.81)},
     moonLight:{value:new THREE.Vector3(-.98,.18,.04)}
   };
@@ -18,23 +20,23 @@ export function buildOutside(scene, material, solid) {
   }));
   sky.renderOrder=-2;
   scene.add(sky);
-  const stars = [];
-  for (let n=0;n<315;n++) {
-    const a=random()*Math.PI*2;
-    const y=.07+random()*.91;
+  const stars = [],starRandom=randomSource(927);
+  for (let n=0;n<1500;n++) {
+    const seed=n<315?random:starRandom;
+    const a=seed()*Math.PI*2;
+    const y=.07+seed()*.91;
     const r=Math.sqrt(1-y*y);
     stars.push(360*r*Math.cos(a),360*y,360*r*Math.sin(a));
   }
   const starGeometry=new THREE.BufferGeometry();
   starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(stars,3));
   const starsMesh=new THREE.Points(starGeometry,new THREE.PointsMaterial({
-    color:0xaebed6,size:1.02,sizeAttenuation:true,transparent:true,opacity:.75,depthWrite:false,fog:false
+    color:0xaebed6,size:.81,sizeAttenuation:true,transparent:true,opacity:.75,depthWrite:false,fog:false
   }));
   scene.add(starsMesh);
 
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(370,500),new THREE.ShaderMaterial({
-    vertexShader:waterVertex,fragmentShader:waterFragment,uniforms:colors
-  }));
+  const lake=lakeMirror(scene,colors);
+  scene.userData.waterSurfaces=[lake];
   lake.rotation.x=-Math.PI/2;
   lake.position.set(-177,-.36,-36);
   scene.add(lake);
@@ -168,7 +170,7 @@ export function buildOutside(scene, material, solid) {
     const z=-57+random()*130;
     const x=n<290?shore(z)+random()*3.1:-9+random()*44;
     const r=.04+random()**2*(Math.abs(x-path(z))<2.45?.12:.51);
-    dummy.position.set(x,landHeight(x,z)+r*.23,z);dummy.scale.set(r*(.75+random()),r*.55,r);
+    dummy.position.set(x,landHeight(x,z)-r*.054,z);dummy.scale.set(r*(.75+random()),r*.55,r);
     dummy.rotation.set(random(),random()*5,random());dummy.updateMatrix();
     stones.setMatrixAt(n,dummy.matrix);stones.setColorAt(n,tints[n%3]);
   }
@@ -176,6 +178,12 @@ export function buildOutside(scene, material, solid) {
   scene.add(stones);
 
   buildRidges(scene,colors,seasonSnow);
+  const ferns=[],sprout=randomSource(541);
+  for(let i=0;i<126;i++){
+    const z=sprout()*38-9,x=shore(z)+.45+sprout()*1.22;
+    if(Math.abs(z-dock.center)>1.46)ferns.push([x,landHeight(x,z)-.036,z,.22+sprout()*.66]);
+  }
+  const bankFerns=understory(scene,ferns);
 
   const bankTrees=buildBankTrees(scene,landHeight,solid);
   const trunks=[], foliage=[], snowCaps=[], branchRows=[];
@@ -221,15 +229,36 @@ export function buildOutside(scene, material, solid) {
     mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
   }
   forestMesh(new THREE.CylinderGeometry(1,1,1,6),material.trim,trunks);
-  const crown=new THREE.ConeGeometry(1,1,12,3);
+  const crown=new THREE.ConeGeometry(1,1,24,6);
   const crownPoints=crown.attributes.position;
   for(let i=0;i<crownPoints.count;i++){
     const angle=Math.atan2(crownPoints.getZ(i),crownPoints.getX(i));
-    const reach=.82+.15*Math.cos(angle*6);
+    const y=crownPoints.getY(i);
+    const reach=.83+.13*Math.cos(angle*6+y*19)+.092*Math.sin(angle*11+y*9);
+    crownPoints.setY(i,y+.081*Math.sin(9*angle+7*y)*(.5-y));
     crownPoints.setX(i,crownPoints.getX(i)*reach);crownPoints.setZ(i,crownPoints.getZ(i)*reach);
   }
   crown.computeVertexNormals();
-  forestMesh(crown,material.pine,foliage);
+  const needles=paintedTexture(256,256,(ctx,w,h)=>{
+    const rng=randomSource(717);
+    ctx.fillStyle="#dbe2d5";ctx.fillRect(0,0,w,h*.52);
+    for(let j=0;j<370;j++){
+      const x=rng()*w,y=h*(.49+.14*rng());
+      const endY=h*(.74+.15*rng()+.065*Math.cos(x*.19));
+      ctx.strokeStyle=["#a4b5a3","#8da19a","#cddfce","#ebeee2"][j%4];
+      ctx.lineWidth=1.1;
+      ctx.beginPath();ctx.moveTo(x,y-45);ctx.lineTo(x-4,endY);
+      for(let k=0;k<22;k++){
+        const yy=y+(endY-y)*k/22;
+        ctx.moveTo(x-4*k/22,yy);ctx.lineTo(x+(k%2?-1:1)*(3+rng()*7),yy+6);
+      }
+      ctx.stroke();
+    }
+  });
+  needles.wrapS=THREE.RepeatWrapping;needles.repeat.x=4;
+  const conifer=material.pine.clone();
+  conifer.map=needles;conifer.alphaTest=.41;conifer.side=THREE.DoubleSide;
+  forestMesh(crown,conifer,foliage);
   const pineSnow=forestMesh(new THREE.ConeGeometry(1,1,9),new THREE.MeshStandardMaterial({
     color:0x9aa9b4,roughness:1,transparent:true,depthWrite:false
   }),snowCaps);
@@ -302,9 +331,11 @@ export function buildOutside(scene, material, solid) {
     });
     snowGeometry.attributes.position.needsUpdate=true;
   }
+  const lakeside=buildLakeside(scene,material,colors,path,shore,landHeight);
   const reedGold=new THREE.Color(0xa48967),reedGreen=new THREE.Color(0x657f54);
   function updateClimate(climate,sunDirection,moonDirection){
     const {daylight,twilight,dawn,wind,snow:cover,warmth,autumn}=climate;
+    colors.season.value=climate.season;
     colors.day.value=daylight;colors.dusk.value=twilight;colors.wind.value=wind;
     colors.dawn.value=dawn;colors.autumn.value=autumn;
     colors.skyLight.value.copy(sunDirection);
@@ -316,6 +347,8 @@ export function buildOutside(scene, material, solid) {
     snow.visible=cover>.41;snow.material.opacity=cover*.60;
     reedsMesh.material.color.copy(reedGold).lerp(reedGreen,Math.min(1,warmth*4)*(1-autumn));
     bankTrees.update(climate);
+    lakeside(climate);
+    bankFerns.visible=cover<.62;
   }
   return {water:lake.material.uniforms.time, shore, landHeight, dock, onDock, clickable:[tube], updateSnow, updateClimate};
 }

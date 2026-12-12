@@ -27,7 +27,7 @@ export function buildBankTrees(scene, heightAt, solid) {
   });
   const wood=new THREE.MeshStandardMaterial({map:bark,bumpMap:bark,bumpScale:.062,roughness:.99});
   const crownMaterial=new THREE.MeshStandardMaterial({map:leaf,alphaTest:.36,side:THREE.DoubleSide,roughness:.89,
-    emissive:0x47452a,emissiveIntensity:.17});
+    emissive:0x904e23,emissiveIntensity:.17});
   const blossomMaterial=new THREE.MeshStandardMaterial({color:0xf4c5c8,roughness:.77,emissive:0x723f32,emissiveIntensity:.18});
   const joints=[], crowns=[], flowers=[], groundLeaves=[];
   function twig(from,to,radius){
@@ -35,6 +35,26 @@ export function buildBankTrees(scene, heightAt, solid) {
     joints.push({position:from.clone().lerp(to,.5),rotation:new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),axis.clone().normalize()),
       scale:new THREE.Vector3(radius,axis.length(),radius)});
   }
+  const trunkPos=[],trunkUV=[],trunkFaces=[];
+  function growTrunk(at,h){
+    const rings=22,sides=13;
+    for(let j=0;j<=rings;j++){
+      const f=j/rings;
+      const center=at(f),r=h*(.047*(1-f)+.004+.027*Math.exp(-21*f));
+      const start=trunkPos.length/3;
+      for(let k=0;k<=sides;k++){
+        const a=k*Math.PI*2/sides;
+        const extend=r*(1+.079*Math.cos(a*5+f*7)+.16*Math.exp(-f*5)*Math.sin(a*4));
+        trunkPos.push(center.x+extend*Math.cos(a),center.y-.085*(1-f),center.z+extend*Math.sin(a));
+        trunkUV.push(k/sides,f*h*.54);
+        if(k&&j){
+          const q=start+k;
+          trunkFaces.push(q-sides-2,q-1,q,q-sides-2,q,q-sides-1);
+        }
+      }
+    }
+  }
+  bark.wrapT=THREE.RepeatWrapping;
   const trees=[
     [-7.78,15.25,4.9],[-8.25,27.0,4.3],[-5.8,33.3,4.1],
     [5.2,12.4,5.6],[8.1,15.3,6.0],[-9.72,-1.9,4.8],
@@ -44,8 +64,9 @@ export function buildBankTrees(scene, heightAt, solid) {
     const base=new THREE.Vector3(x,heightAt(x,z),z);
     const byWindow=x<0&&z>-6.3&&z<6.3;
     const drift=new THREE.Vector3((random()-.5)*1.1,0,(random()-.5)*.8);
-    const at=(f)=>base.clone().addScaledVector(drift,f*f).add(new THREE.Vector3(0,h*f,0));
-    for(let k=0;k<8;k++)twig(at(k/8),at((k+1)/8),h*(.046-.0059*k));
+    const at=(f)=>base.clone().addScaledVector(drift,f*f).add(new THREE.Vector3(
+      (byWindow?-.12:.23)*Math.sin(f*6.4)+.13*f,h*f,.18*Math.sin(f*5.2)));
+    growTrunk(at,h);
     for(let i=0;i<43;i++){
       const angle=random()*Math.PI*2, spread=.28+Math.sqrt(random())*h*.39;
       const sx=x+Math.cos(angle)*spread,sz=z+Math.sin(angle)*spread;
@@ -97,8 +118,16 @@ export function buildBankTrees(scene, heightAt, solid) {
     solid(x-.22,x+.22,z-.22,z+.22);
   });
 
+  const bole=new THREE.BufferGeometry();
+  bole.setAttribute("position",new THREE.Float32BufferAttribute(trunkPos,3));
+  bole.setAttribute("uv",new THREE.Float32BufferAttribute(trunkUV,2));
+  bole.setIndex(trunkFaces);bole.computeVertexNormals();
+  const stems=new THREE.Mesh(bole,wood);
+  stems.receiveShadow=stems.castShadow=stems.userData.reflectExterior=true;
+  scene.add(stems);
   const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.66,1,1,8),wood,joints.length);
   const dummy=new THREE.Object3D();
+  const tint=new THREE.Color();
   joints.forEach(({position,rotation,scale},i)=>{
     dummy.position.copy(position);dummy.quaternion.copy(rotation);dummy.scale.copy(scale);dummy.updateMatrix();
     trunk.setMatrixAt(i,dummy.matrix);
@@ -116,7 +145,7 @@ export function buildBankTrees(scene, heightAt, solid) {
   litter.receiveShadow=true;scene.add(litter);
   leaves.frustumCulled=blossom.frustumCulled=false;leaves.receiveShadow=true;
   scene.add(leaves,blossom);
-  const spring=new THREE.Color(0xc8d8a8),summer=new THREE.Color(0x648e63),fall=new THREE.Color(0xf8a469);
+  const spring=new THREE.Color(0xc8d8a8),summer=new THREE.Color(0x648e63),fall=new THREE.Color(0xff9947);
   let previous="";
   function update({foliage,bloom,autumn,season}) {
     const key=[foliage,bloom,autumn,season].map(v=>Math.round(v*35)).join(",");
@@ -124,13 +153,18 @@ export function buildBankTrees(scene, heightAt, solid) {
     previous=key;
     litter.count=Math.round(groundLeaves.length*autumn*(1-bloom));
     crownMaterial.color.copy(summer).lerp(spring,Math.max(bloom,.08)*.88).lerp(fall,autumn);
+    crownMaterial.emissive.set(0x394924).lerp(fall,autumn*.31);
     dummy.rotation.order="YXZ";
     let visible=0;
     for(const {position,heading,pitch,size,rank} of crowns){
       if(rank>foliage*(1-bloom*.25))continue;
       dummy.position.copy(position);dummy.rotation.set(pitch,heading,.12);
-      dummy.scale.set(size,size*.81,1);dummy.updateMatrix();leaves.setMatrixAt(visible++,dummy.matrix);
+      const rim=THREE.MathUtils.smoothstep(position.y,2.54,5.3);
+      tint.setRGB(.61+rim*.89,.51+rim*.92,.44+rim*.66).multiplyScalar(.67+rank*.77);
+      leaves.setColorAt(visible,tint);
+      dummy.scale.set(size*1.45,size*1.21,1);dummy.updateMatrix();leaves.setMatrixAt(visible++,dummy.matrix);
     }
+    if(leaves.instanceColor)leaves.instanceColor.needsUpdate=true;
     leaves.count=visible;leaves.instanceMatrix.needsUpdate=true;
     visible=0;
     for(const {position,rank,size} of flowers){

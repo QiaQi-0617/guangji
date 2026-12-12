@@ -22,7 +22,7 @@ const fragmentShader=`
   }
 `;
 
-export function createSceneTransition(renderer) {
+export function createSceneTransition(renderer,draw) {
   const size=new THREE.Vector2();
   const origin=new THREE.Vector2();
   const overlay=new THREE.Scene();
@@ -58,9 +58,9 @@ export function createSceneTransition(renderer) {
       clear();
       const before=new THREE.FramebufferTexture(size.x,size.y);
       const after=new THREE.FramebufferTexture(size.x,size.y);
-      renderer.render(from,fromView);
+      draw(from,fromView);
       renderer.copyFramebufferToTexture(origin,before);
-      renderer.render(to,toView);
+      draw(to,toView);
       renderer.copyFramebufferToTexture(origin,after);
       capture={key,width:size.x,height:size.y,before,after};
       dissolve.uniforms.outgoing.value=before;

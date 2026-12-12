@@ -1,5 +1,6 @@
+import {warmHalos} from "./air.mjs?v=afterlight";
 import {displayConsole,drapery,joinMillwork,lakeTextiles,opalLantern,roofingMillwork,seat,windowJoinery} from "./lake-craft.mjs?v=joinery";
-import {buildTimeRoom} from "./time-room.mjs?v=canal-lanterns";
+import {buildTimeRoom} from "./time-room.mjs?v=afterlight";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture,randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";
@@ -236,6 +237,28 @@ export function buildLakeHouse(scene,m) {
   lantern(house,-42.37,1.18,south-1.17,2);
   for(const [x,z] of [[-36.57,10.1],[-36.57,8.38]])cabin(m.trim,.16,.71,.16,x,.42,z);
 
+  // Slim brass edging catches the last light across the lake.
+  const edgeLight=new THREE.MeshStandardMaterial({color:0xa87244,emissive:0xffad55,emissiveIntensity:.4});
+  for(const side of [-1,1]){
+    const z=across+side*(half-.046);
+    rail(millwork,edgeLight,[east+.55,ridge-.06,across],[east+.55,eave-.06,z],.022);
+    for(let j=0;j<9;j++){
+      const t=(j+.5)/9;
+      const px=east+.5,py=ridge-.14-rise*t,pz=across+side*half*t;
+      rail(millwork,metal,[px,py,pz],[px,py-.09,pz],.009);
+      placeDroplet(px,py-.112,pz,.034);
+    }
+    const zFrame=across+side*1.58;
+    rail(millwork,walnut,[east+.11,2.95,zFrame],[east+.11,3.35,zFrame+side*.57],.054);
+    rail(millwork,walnut,[east+.11,2.95,zFrame],[east+.11,3.35,zFrame-side*.35],.042);
+    for(const y of [1.03,2.90,3.19])cabin(metal,.24,.044,.26,east,y,side<0?8.08:10.4);
+  }
+  function placeDroplet(x,y,z,r){
+    const bead=new THREE.Mesh(new THREE.OctahedronGeometry(r),opal);
+    bead.scale.y=1.62;bead.position.set(x,y,z);millwork.add(bead);
+  }
+  const glimmer=warmHalos(house,[[-36.6,2.43,10.4,1.32],[-42.03,3.44,10.73,1.73],
+    [-46.52,2.02,7.35,.98],[-46.52,2.02,10.75,.98]]);
   const reflectionMap=paintedTexture(220,360,(ctx,w,h)=>{
     const rng=randomSource(74);
     for(let i=0;i<92;i++){
@@ -257,9 +280,22 @@ export function buildLakeHouse(scene,m) {
   waterGlow.rotation.x=-Math.PI/2;
   house.add(waterGlow);
   joinMillwork(millwork);
+  // The planks, framing and roof are rigid. Bake these small pieces by
+  // finish once, while leaving the dial, glass and lights independently animated.
+  const shell=new THREE.Group();
+  for(const child of [...house.children]){
+    if(child.isMesh&&child.geometry===cube&&!child.material.transparent){
+      child.geometry=child.geometry.clone();
+      shell.add(child);
+    }
+  }
+  joinMillwork(shell);house.add(shell);shell.userData.reflectExterior=true;
   scene.add(house);
+  house.userData.reflectExterior=millwork.userData.reflectExterior=true;
   function tick(time,daylight,hour,depth) {
     timeRoom.tick(time,daylight,hour,depth);
+    edgeLight.emissiveIntensity=.11+.92*(1-daylight);
+    glimmer.opacity=.11+.28*(1-daylight);
     for(const [i,{light,brightness,glow}] of lamps.entries()){
       const flicker=1+.038*Math.sin(time*3.8+i*.87)+.025*Math.sin(time*5.1+i);
       light.intensity=brightness*flicker*(1-daylight*.57);
