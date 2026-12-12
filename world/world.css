@@ -304,60 +304,85 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 }
 #world.clock-ready { cursor:grab; }
 #world.clock-turning { cursor:grabbing; }
+#lakeside:has(.using-clock) :is(.world-mark,#paths,[data-indoor]){ display:none }
+#lakeside:has(.using-clock) .world-head{
+  justify-content:flex-end; background:linear-gradient(180deg,#060e1a93,transparent);
+  padding-top:max(25px,env(safe-area-inset-top));height:102px;align-items:start;
+}
+#lakeside:has(.using-clock) #lock-room{font:400 .85rem/30px var(--type);text-shadow:0 1px 6px #112;}
 #clock-tools {
-  position:absolute;
-  z-index:3;
-  left:50%;
-  bottom:max(15px,env(safe-area-inset-bottom));
-  width:max-content;
-  max-width:calc(100vw - 24px);
-  transform:translateX(-50%);
-  text-align:center;
-  color:#f3deba;
-  background:linear-gradient(155deg,#1e2433ef,#121824f5);
-  border:1px solid #cfb4835e;
-  border-radius:6px;
-  box-shadow:0 12px 45px #05091691;
-  padding:10px clamp(12px,3vw,24px);
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  color:#fff4d9;font:450 .92rem/1.6 var(--type);letter-spacing:.08em;
+  text-shadow:0 1px 5px #09101c,0 0 14px #080e19;
+  --top:max(21px,env(safe-area-inset-top));
+  background:radial-gradient(ellipse 440px 350px at top left,#09101d66,transparent);
 }
-#clock-status { margin:0 0 4px; font:500 1rem/1.4 var(--type); letter-spacing:.07em; }
-#clock-tools nav { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; }
-#clock-tools button { min-height:38px; padding:5px 10px; font-size:.85rem; }
-#clock-tools button:hover { color:#fff4d9; background:#b99b6326; }
-#clock-areas { border-bottom:1px solid #e7dfbd33; padding-bottom:2px; }
-#clock-areas[hidden], #clock-links[hidden] { display:none; }
-#clock-areas button, #clock-links button { min-height:32px; }
-#clock-links button { color:#d4ceb5; font-size:.78rem; }
-#clock-areas button[aria-current=true] { color:#fff3d0; background:#c3aa702b; }
-#world:has(.visited-moment) #clock-tools {
-  padding:7px clamp(9px,2vw,16px) 5px;
-  border-color:#e7dfbd36;
-  border-radius:16px;
-  background:#202827b8;
-  box-shadow:0 7px 30px #0b171a35;
+#clock-tools button{
+  text-shadow:inherit;pointer-events:auto;letter-spacing:inherit;padding:0;min-height:39px;
+  transition:color .35s,opacity .35s,transform .42s;
 }
-#world:has(.visited-moment) #clock-status { margin-bottom:1px; font-size:.91rem; }
-
-#world-controls.using-clock :is(.world-actions,.controls-hint,.movement) { visibility:hidden; }
-#world-controls.using-clock.visited-moment .movement { visibility:visible; }
-@media(pointer:coarse) { #clock-tools { bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px)); } }
-#clock-tools[aria-busy=true] button:disabled { opacity:.48; cursor:default; }
-/* Keep the bow in view while riding. The status remains available to screen readers. */
-#lakeside:has(#clock-tools[aria-busy=true] #clock-ferry:enabled:not([hidden])) :is(.movement,.world-mark,#paths,[data-indoor]),
-#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) :is(#clock-areas,#clock-links,button:disabled) {
-  display:none;
+#clock-tools button:hover,#clock-tools button:focus-visible{color:#fff;opacity:1;transform:translateY(-2px)}
+.time-compass{position:absolute;left:calc(var(--edge) - 16px);top:var(--top);display:flex;align-items:center}
+#clock-status{margin:0;font-size:clamp(.91rem,1.7vw,1.2rem);text-align:center}
+#clock-earlier,#clock-later{width:39px;display:grid;place-items:center;opacity:.85;}
+:is(#clock-earlier,#clock-later)::before{
+  content:"";width:9px;height:9px;border:solid currentColor;border-width:1px 1px 0 0;
+  transform:rotate(45deg);filter:drop-shadow(0 1px 2px #112);
 }
-#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) #clock-status {
-  position:absolute;
-  width:1px;
-  height:1px;
-  clip-path:inset(50%);
-  overflow:hidden;
+#clock-earlier::before{transform:rotate(-135deg)}
+#clock-now{position:absolute;right:calc(var(--edge) + 56px);top:var(--top);font-size:.85rem}
+#clock-now::before{content:"◷";margin-right:.5em;}
+#clock-areas{
+  position:absolute;top:calc(var(--top) + 51px);left:var(--edge);
+  display:grid;justify-items:start;align-content:start;font-size:.87rem;isolation:isolate;
 }
-#world:has(.visited-moment) #clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) {
-  bottom:max(16px,env(safe-area-inset-bottom));
-  padding:0 9px;
-  border-radius:24px;
+#clock-areas::before{
+  content:"";position:absolute;left:4px;inset-block:16px;width:1px;
+  background:linear-gradient(transparent,#ffdf9baa 18% 82%,transparent);
+  box-shadow:0 1px 4px #1116;
+}
+#clock-areas button{display:flex;align-items:center;gap:14px;opacity:.78}
+#clock-areas button::before{
+  content:"";width:9px;height:9px;transform:rotate(45deg) scale(.48);
+  background:#fff1d2;box-shadow:0 0 5px #4e361e;transition:transform .45s;
+}
+#clock-areas button[aria-current=true]{opacity:1;color:white;}
+#clock-areas button[aria-current=true]::before{
+  transform:rotate(225deg) scale(.9);outline:1px solid #ffebc8aa;outline-offset:3px;box-shadow:0 0 12px #ffcb64;
+}
+#clock-tools .ways{
+  position:absolute;right:var(--edge);bottom:max(25px,env(safe-area-inset-bottom));
+  display:flex;flex-wrap:wrap;justify-content:end;gap:6px 22px;max-width:85%;
+}
+#clock-links{display:flex;gap:16px}
+#clock-tools .ways button{position:relative}
+#clock-tools .ways button::before{content:"✧";padding-right:.6em;color:#ffda8c}
+#clock-tools .ways button::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:1px;background:linear-gradient(90deg,transparent,#ffe5bccc,transparent)}
+#world-controls.using-clock :is(.world-actions,.controls-hint,.movement){visibility:hidden}
+#world-controls.using-clock.visited-moment .movement{visibility:visible}
+#clock-tools[aria-busy=true] button:disabled{opacity:.32;pointer-events:none}
+#lakeside:has(#clock-tools[aria-busy=true] #clock-ferry:enabled:not([hidden])) .movement,
+#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) :is(#clock-areas,#clock-links,button:disabled){display:none}
+#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) .time-compass{left:var(--edge);top:calc(var(--top) + 7px)}
+#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) .ways{bottom:max(20px,env(safe-area-inset-bottom))}
+@media(max-width:670px){
+  #clock-tools{--top:max(14px,env(safe-area-inset-top))}
+  .time-compass{top:calc(var(--top) + 38px)}
+  #lakeside:has(.using-clock) .world-head{padding-top:calc(max(14px,env(safe-area-inset-top)) + 4px);height:132px}
+  #clock-areas{top:calc(var(--top) + 85px);font-size:.8rem}
+  #clock-areas button{min-height:36px}
+  #clock-tools .ways{font-size:.81rem}
+}
+@media(pointer:coarse){
+  #clock-tools .ways{max-width:calc(100% - 184px);gap:4px 14px}
+  #clock-links{display:grid;text-align:right;gap:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  #clock-areas button,.ways button{animation:clock-in .62s ease both}
+  #clock-areas button:nth-child(2){animation-delay:.05s}
+  #clock-areas button:nth-child(3){animation-delay:.1s}
+  #clock-areas button:nth-child(4){animation-delay:.15s}
+  @keyframes clock-in{from{translate:-10px 0;filter:blur(3px)}to{translate:0 0;filter:blur(0)}}
 }
 #lakeside:has(#world.clock-ready) #reticle { visibility:hidden; }
 

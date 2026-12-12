@@ -1,4 +1,4 @@
-import {dialHour,moments} from "./moments.mjs?v=tides";
+import {dialHour,moments} from "./moments.mjs?v=solstice";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture} from "./materials.mjs?v=timber";
 

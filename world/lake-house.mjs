@@ -1,6 +1,6 @@
 import {warmHalos} from "./air.mjs?v=afterlight";
 import {displayConsole,drapery,joinMillwork,lakeTextiles,opalLantern,roofingMillwork,seat,windowJoinery} from "./lake-craft.mjs?v=joinery";
-import {buildTimeRoom} from "./time-room.mjs?v=tides";
+import {buildTimeRoom} from "./time-room.mjs?v=solstice";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture,randomSource} from "./materials.mjs?v=timber";
 import {RoundedBoxGeometry} from "./vendor/RoundedBoxGeometry.js";

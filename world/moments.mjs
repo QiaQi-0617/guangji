@@ -2,13 +2,15 @@
 export const moments = [
   {id:"first",dialHour:6},
   {id:"second",dialHour:8},
-  {id:"third",dialHour:10},
-  {id:"fifth",dialHour:11},
+  {id:"third",dialHour:9},
+  {id:"fifth",dialHour:10},
+  {id:"tenth",dialHour:11},
   {id:"fourth",dialHour:0},
-  {id:"sixth",dialHour:1},
-  {id:"seventh",dialHour:2},
-  {id:"eighth",dialHour:3},
-  {id:"ninth",dialHour:4}
+  {id:"eleventh",dialHour:1},
+  {id:"sixth",dialHour:2},
+  {id:"seventh",dialHour:3},
+  {id:"eighth",dialHour:4},
+  {id:"ninth",dialHour:5}
 ];
 
 export function dialHour(dx,dy) {

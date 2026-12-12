@@ -1,8 +1,8 @@
 import {createOptics} from "./optics.mjs?v=afterlight";
 import {createPhotoViewer} from "./memory-photos.mjs?v=landmarks";
 import {createSceneTransition} from "./scene-transition.mjs?v=afterlight";
-import {closestMoment,moments} from "./moments.mjs?v=tides";
-import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=tides";
+import {closestMoment,moments} from "./moments.mjs?v=solstice";
+import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=solstice";
 import {manuscripts} from "./manuscripts.mjs";
 import {cellarApproach,cellarThreshold,cellarLanding,stairwell,inCellarStairs} from "./cellar.mjs";
 import * as THREE from "./vendor/three.module.js";
@@ -171,7 +171,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=tides").catch(()=>null)
+      import("./memory-scenes.mjs?v=solstice").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -495,6 +495,7 @@ async function start() {
     travel.connection?.landing.reset?.();
     if(visit){
       memoryWorld.activate(travel.index);
+      memoryWorld.start?.(time);
       ({x,z,yaw,pitch,height}=travel.destinationPose);
       crouch=0;
       nextView=0;
@@ -613,7 +614,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=tides-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=solstice-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -676,8 +677,9 @@ async function start() {
     if(!memoryWorld?.ferry||timeTravel||photoDialog.open)return;
     freeze();
     selectTarget(null);
-    memoryVoyage={elapsed:0,caption:clockStatus.textContent};
-    if(lowMotion.matches){finishVoyage(true);return;}
+    memoryVoyage={elapsed:0,caption:clockStatus.textContent,pan:0,tilt:0};
+    if(memoryWorld.ferry.lookAround)clockTools.classList.add("on-board");
+    if(lowMotion.matches&&!memoryWorld.ferry.lookAround){finishVoyage(true);return;}
     setClockBusy(true);
     memoryFerryButton.disabled=false;
     memoryFerryButton.textContent=memoryWorld.ferry.exit??"离开轮渡";
@@ -691,6 +693,7 @@ async function start() {
       face(...(memoryWorld.ferry.facing??[-.84,2.17,-2.22]));
     }
     clockStatus.textContent=memoryVoyage.caption;
+    clockTools.classList.remove("on-board");
     memoryVoyage=null;
     voyageCurtain.hidden=true;
     setClockBusy(false);
@@ -709,6 +712,10 @@ async function start() {
       const view=ferry.sail(progress,time);
       camera.position.copy(view.position);
       camera.lookAt(view.lookAt);
+      if(ferry.lookAround){
+        camera.rotation.y+=memoryVoyage.pan;
+        camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x+memoryVoyage.tilt,-1.34,1.12);
+      }
       camera.updateMatrixWorld();
     }
     memoryWorld.tick(lowMotion.matches?0:time,camera.position.z,camera.position.x,true);
@@ -1218,6 +1225,11 @@ async function start() {
     return targetAt((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
   }
   canvas.addEventListener("pointerdown",event=>{
+    if(memoryVoyage&&memoryWorld.ferry.lookAround&&event.button===0){
+      canvas.setPointerCapture(event.pointerId);
+      memoryVoyage.touch={id:event.pointerId,x:event.clientX,y:event.clientY};
+      return;
+    }
     if(event.button!==0||drag||pickup||clockPointer!==null||clockTools.hasAttribute("aria-busy"))return;
     if(canTouchClock()){
       const hour=clockHourAt(event,true);
@@ -1239,7 +1251,15 @@ async function start() {
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
   });
   canvas.addEventListener("pointermove",event=>{
-    if(timeTravel)return;
+    if(memoryVoyage||timeTravel){
+      const touch=memoryVoyage?.touch;
+      if(touch?.id===event.pointerId&&canvas.hasPointerCapture(touch.id)){
+        memoryVoyage.pan-=(event.clientX-touch.x)*.006;
+        memoryVoyage.tilt=THREE.MathUtils.clamp(memoryVoyage.tilt-(event.clientY-touch.y)*.006,-.95,.95);
+        touch.x=event.clientX;touch.y=event.clientY;
+      }
+      return;
+    }
     if(clockPointer===event.pointerId){
       const hour=clockHourAt(event,false);
       if(hour!==null){handHour=hour;reflectSelection();}

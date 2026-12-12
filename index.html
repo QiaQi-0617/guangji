@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0b1422">
   <title>光迹 · 湖边木屋</title>
   <link rel="icon" href="assets/starlight/amber.webp" type="image/webp">
-  <link rel="stylesheet" href="world/world.css?v=tides">
+  <link rel="stylesheet" href="world/world.css?v=solstice">
   <script src="world/session.js?v=canal-lanterns"></script>
-  <script type="module" src="world/world.mjs?v=tides"></script>
+  <script type="module" src="world/world.mjs?v=solstice"></script>
 </head>
 <body>
   <main id="lakeside" aria-label="可自由行走的三维湖岸与木屋">
@@ -90,16 +90,18 @@
       </nav>
     </dialog>
     <div id="clock-tools" hidden>
-      <p id="clock-status" role="status"></p>
+      <nav class="time-compass" aria-label="时钟上的时刻">
+        <button id="clock-earlier" aria-label="前一刻" title="前一刻" type="button"></button>
+        <p id="clock-status" role="status"></p>
+        <button id="clock-later" aria-label="后一刻" title="后一刻" type="button"></button>
+      </nav>
+      <button id="clock-now" type="button">回到现在</button>
       <nav id="clock-areas" aria-label="回忆中的地点" hidden></nav>
-      <nav id="clock-links" aria-label="相连的山路与码头" hidden></nav>
-      <nav aria-label="时钟上的时刻">
-        <button id="clock-earlier" type="button">前一刻</button>
-        <button id="clock-later" type="button">后一刻</button>
+      <div class="ways">
+        <nav id="clock-links" aria-label="相连的山路与码头" hidden></nav>
         <button id="clock-photos" type="button" hidden>下一个取景点</button>
         <button id="clock-ferry" type="button" hidden>乘轮渡</button>
-        <button id="clock-now" type="button">回到现在</button>
-      </nav>
+      </div>
     </div>
     <footer id="world-controls" hidden>
       <div class="movement" aria-label="行走控制">
