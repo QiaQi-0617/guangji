@@ -171,7 +171,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=frost").catch(()=>null)
+      import("./memory-scenes.mjs?v=estuary").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -615,7 +615,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=frost-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=estuary-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -687,6 +687,7 @@ async function start() {
     clockStatus.textContent=memoryWorld.ferry.caption??"东渡 → 三丘田";
   });
   function finishVoyage(arrived) {
+    const destination=arrived ? memoryWorld.ferry.arrivalArea : null;
     if(arrived){
       memoryWorld.ferry.sail(1,lowMotion.matches?0:time);
       [x,z]=memoryWorld.ferry.landing;
@@ -699,6 +700,12 @@ async function start() {
     voyageCurtain.hidden=true;
     setClockBusy(false);
     memoryWorld.ferry.reset?.();
+    if(Number.isInteger(destination)&&memoryWorld.areas?.[destination]?.scene===memoryWorld.scene){
+      memoryWorld.activate(destination);
+      nextView=0;
+      showAreas();
+      showAreaTitle();
+    }
     refreshWalkButton();
   }
   function drawVoyage(dt) {
