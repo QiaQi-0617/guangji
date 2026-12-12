@@ -1,4 +1,4 @@
-import {dialHour,moments} from "./moments.mjs?v=canal-lanterns";
+import {dialHour,moments} from "./moments.mjs?v=tides";
 import * as THREE from "./vendor/three.module.js";
 import {paintedTexture} from "./materials.mjs?v=timber";
 
@@ -114,8 +114,8 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
   const bookmarks=moments.map(moment=>{
     const angle=moment.dialHour*tau/12;
     const material=new THREE.MeshBasicMaterial({color:0xffd99a,transparent:true,opacity:0,toneMapped:false});
-    const marker=new THREE.Mesh(new THREE.CircleGeometry(.046,22),material);
-    marker.position.set(1.155*Math.sin(angle),1.155*Math.cos(angle),.085);
+    const marker=new THREE.Mesh(new THREE.CircleGeometry(.046,4),material);
+    marker.position.set(1.019*Math.sin(angle),1.019*Math.cos(angle),.085);
     marker.visible=false;
     face.add(marker);
     return {marker,moment};
@@ -246,7 +246,9 @@ export function buildTimeRoom(room,{east,west,sill,axis}) {
     minutes.rotation.z=-(selection.moment?0:hour%1)*tau;
     for(const {marker,moment} of bookmarks){
       marker.visible=!!selection.open;
-      marker.material.opacity=selection.moment===moment?.93:.43;
+      const focus=selection.moment===moment;
+      marker.material.opacity=focus?1:.66+.14*Math.cos(time*1.6+moment.dialHour);
+      marker.scale.setScalar(focus?1.48:1);
     }
     caustic.uniforms.phase.value=selection.hour==null?hour*tau/24:faceHour*tau/12;
     caustic.uniforms.intensity.value=.46+.17*(1-daylight);

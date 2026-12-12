@@ -4,7 +4,7 @@ const encoder=new TextEncoder();
 const types={html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",
   json:"application/json",webp:"image/webp",jpg:"image/jpeg",pdf:"application/pdf",zip:"application/zip",csv:"text/csv; charset=utf-8"};
 const lifetime=15*60*1000;
-const memorySources=new Set(["world/memory-scenes.mjs","world/lianyungang.mjs","world/wuxi.mjs"]);
+const memorySources=new Set(["world/memory-scenes.mjs","world/journeys.mjs","world/lianyungang.mjs","world/wuxi.mjs"]);
 let session=null;
 let pending=null;
 let revision=0;

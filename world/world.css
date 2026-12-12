@@ -342,6 +342,23 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #world-controls.using-clock.visited-moment .movement { visibility:visible; }
 @media(pointer:coarse) { #clock-tools { bottom:max(110px,calc(env(safe-area-inset-bottom) + 99px)); } }
 #clock-tools[aria-busy=true] button:disabled { opacity:.48; cursor:default; }
+/* Keep the bow in view while riding. The status remains available to screen readers. */
+#lakeside:has(#clock-tools[aria-busy=true] #clock-ferry:enabled:not([hidden])) :is(.movement,.world-mark,#paths,[data-indoor]),
+#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) :is(#clock-areas,#clock-links,button:disabled) {
+  display:none;
+}
+#clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) #clock-status {
+  position:absolute;
+  width:1px;
+  height:1px;
+  clip-path:inset(50%);
+  overflow:hidden;
+}
+#world:has(.visited-moment) #clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) {
+  bottom:max(16px,env(safe-area-inset-bottom));
+  padding:0 9px;
+  border-radius:24px;
+}
 #lakeside:has(#world.clock-ready) #reticle { visibility:hidden; }
 
 #memory-photo {

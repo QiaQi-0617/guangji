@@ -1,9 +1,14 @@
 // Dial positions stay fixed as new memories are added.
 export const moments = [
-  {id:"first",dialHour:2},
-  {id:"second",dialHour:6},
+  {id:"first",dialHour:6},
+  {id:"second",dialHour:8},
   {id:"third",dialHour:10},
-  {id:"fourth",dialHour:0}
+  {id:"fifth",dialHour:11},
+  {id:"fourth",dialHour:0},
+  {id:"sixth",dialHour:1},
+  {id:"seventh",dialHour:2},
+  {id:"eighth",dialHour:3},
+  {id:"ninth",dialHour:4}
 ];
 
 export function dialHour(dx,dy) {
