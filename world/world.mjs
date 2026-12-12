@@ -171,7 +171,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=solstice").catch(()=>null)
+      import("./memory-scenes.mjs?v=frost").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -476,6 +476,7 @@ async function start() {
     selectTarget(null);
     observation=null;
     const next=memoryWorld.areas[index];
+    next.prepare?.();
     const end=connection?{...connection.landing.arrival,floor:next.floor}:next;
     areaTravel={
       index,restoreFocus,elapsed:0,next,connection,
@@ -614,7 +615,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=solstice-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=frost-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
