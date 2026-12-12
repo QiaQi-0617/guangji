@@ -1,5 +1,5 @@
 import {createOptics} from "./optics.mjs?v=afterlight";
-import {createPhotoViewer} from "./memory-photos.mjs?v=landmarks";
+import {createPhotoViewer} from "./memory-photos.mjs?v=glade";
 import {createSceneTransition} from "./scene-transition.mjs?v=afterlight";
 import {closestMoment,moments} from "./moments.mjs?v=solstice";
 import {buildFerry,buildLakeHouse,embark,ferryPose,houseView,timeRoomView,landing,lakeHouseFloor,lakeHouseWalk,onLakeHouse} from "./lake-house.mjs?v=solstice";
@@ -171,7 +171,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=glide").catch(()=>null)
+      import("./memory-scenes.mjs?v=glade").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -615,7 +615,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=glide-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=glade-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;

@@ -16,8 +16,12 @@ export function createPhotoViewer(dialog) {
     date.textContent=caption;
     picture.alt=label;
     picture.src=url;
+    const focused=document.activeElement;
     previous.disabled=index===0;
     next.disabled=index===photos.length-1;
+    // Keep arrow keys inside the dialog when the clicked button becomes disabled.
+    if(focused===next&&next.disabled)previous.focus({preventScroll:true});
+    if(focused===previous&&previous.disabled)next.focus({preventScroll:true});
   }
   function open(items,index) {
     if(!items[index])return;
