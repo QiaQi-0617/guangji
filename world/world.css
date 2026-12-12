@@ -361,7 +361,7 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 #world-controls.using-clock :is(.world-actions,.controls-hint,.movement){visibility:hidden}
 #world-controls.using-clock.visited-moment .movement{visibility:visible}
 #clock-tools[aria-busy=true] button:disabled{opacity:.32;pointer-events:none}
-#lakeside:has(#clock-tools[aria-busy=true] #clock-ferry:enabled:not([hidden])) .movement,
+#lakeside:has(#clock-tools[aria-busy=true]:not(.steering) #clock-ferry:enabled:not([hidden])) .movement,
 #clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) :is(#clock-areas,#clock-links,button:disabled){display:none}
 #clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) .time-compass{left:var(--edge);top:calc(var(--top) + 7px)}
 #clock-tools[aria-busy=true]:has(#clock-ferry:enabled:not([hidden])) .ways{bottom:max(20px,env(safe-area-inset-bottom))}
@@ -386,6 +386,16 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; background:none;
 }
 #lakeside:has(#world.clock-ready) #reticle { visibility:hidden; }
 
+.ride-meter{
+  position:absolute;top:calc(var(--top) + 7px);right:calc(var(--edge) + 56px);
+  font:500 clamp(.82rem,1.3vw,1.06rem)/1.45 system-ui;font-variant-numeric:tabular-nums;
+  white-space:pre;text-align:right;letter-spacing:.045em;color:#fff;
+  text-shadow:0 1px 4px #112437,0 0 13px #152940;
+}
+@media(max-width:760px){
+  .ride-meter{top:calc(var(--top) + 49px);right:var(--edge)}
+  #clock-tools.steering #clock-status{font-size:.8rem}
+}
 #memory-photo {
   padding:0;
   width:min(92vw,545px);

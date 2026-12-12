@@ -171,7 +171,7 @@ async function start() {
   const privateWorld=async()=>{
     const [{collection},{furnish},{buildDesk},courses,catalogue]=await Promise.all([
       import("./collection.mjs?v=cedar"),import("./objects.mjs?v=cedar"),import("./desk.mjs?v=cedar"),coursesForShelf(),
-      import("./memory-scenes.mjs?v=willow").catch(()=>null)
+      import("./memory-scenes.mjs?v=glide").catch(()=>null)
     ]);
     return {courses,works:await collection(),furnish,buildDesk,memories:catalogue?.memories};
   };
@@ -615,7 +615,7 @@ async function start() {
     const request=++clockChoice;
     if(!memoryCatalogue){
       clockStatus.textContent="正在翻开…";
-      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=willow-ready")).memories;}
+      try {memoryCatalogue=(await import("./memory-scenes.mjs?v=glide-ready")).memories;}
       catch {
         if(clockOpen&&request===clockChoice)clockStatus.textContent="回忆暂时无法载入";
         return;
@@ -679,6 +679,17 @@ async function start() {
     freeze();
     selectTarget(null);
     memoryVoyage={elapsed:0,caption:clockStatus.textContent,pan:0,tilt:0};
+    if(memoryWorld.ferry.pilot){
+      memoryVoyage.pilot=memoryWorld.ferry.pilot();
+      memoryVoyage.wasRunning=sprintTouch;
+      sprintTouch=false;
+      runButton.setAttribute("aria-pressed","false");
+      runButton.textContent="快";
+      jumpButton.textContent="刹";
+      jumpButton.setAttribute("aria-label","按住刹车");
+      clockTools.classList.add("steering");
+      page.focus({preventScroll:true});
+    }
     if(memoryWorld.ferry.lookAround)clockTools.classList.add("on-board");
     if(lowMotion.matches&&!memoryWorld.ferry.lookAround){finishVoyage(true);return;}
     setClockBusy(true);
@@ -694,6 +705,19 @@ async function start() {
       height=eye();
       face(...(memoryWorld.ferry.facing??[-.84,2.17,-2.22]));
     }
+    if(memoryVoyage.pilot){
+      freeze();
+      sprintTouch=memoryVoyage.wasRunning;
+      runButton.setAttribute("aria-pressed",String(sprintTouch));
+      runButton.textContent="跑";
+      jumpButton.textContent="跳";
+      jumpButton.setAttribute("aria-label","跳跃");
+      clockTools.classList.remove("steering");
+      replay.hidden=true;
+      meter.hidden=true;
+      meter.textContent="";
+      bounds();
+    }
     clockStatus.textContent=memoryVoyage.caption;
     clockTools.classList.remove("on-board");
     memoryVoyage=null;
@@ -708,8 +732,43 @@ async function start() {
     }
     refreshWalkButton();
   }
+  const replay=document.createElement("button");
+  replay.type="button";
+  replay.hidden=true;
+  replay.textContent="再来一次";
+  replay.addEventListener("click",()=>{
+    if(memoryVoyage?.completed){finishVoyage(false);memoryFerryButton.click();}
+  });
+  memoryFerryButton.before(replay);
+  const meter=document.createElement("div");
+  meter.className="ride-meter";
+  meter.hidden=true;
+  clockTools.append(meter);
   function drawVoyage(dt) {
     const ferry=memoryWorld.ferry;
+    const ride=memoryVoyage;
+    if(ride.pilot){
+      if(!ride.pilot.carve)ride.pan+=(Number(movement.has("lookLeft"))-Number(movement.has("lookRight")))*dt*1.83;
+      const view=ride.pilot.step(Math.min(dt,.1),ride.pan,ride.tilt,movement,sprintHeld||sprintTouch,lowMotion.matches);
+      camera.position.copy(view.position);
+      camera.rotation.set(view.pitch,view.yaw,view.roll,"YXZ");
+      const fov=(innerWidth<600?68:59)+(view.zoomOut||0);
+      if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix();}
+      camera.updateMatrixWorld();
+      if(view.meter&&meter.textContent!==view.meter){
+        meter.hidden=false;meter.textContent=view.meter;
+      }
+      if(view.done&&!ride.completed){
+        ride.completed=true;
+        clockStatus.textContent=view.done;
+        replay.hidden=false;replay.disabled=false;
+        clockTools.classList.remove("steering");
+        freeze();
+      }
+      memoryWorld.tick(lowMotion.matches?0:time,camera.position.z,camera.position.x,true);
+      draw(memoryWorld.scene,camera);
+      return;
+    }
     const elapsed=memoryVoyage.elapsed+=dt;
     const fade=.27;
     const progress=Math.max(0,(elapsed-fade)/ferry.duration);
@@ -876,7 +935,7 @@ async function start() {
     if(!weatherTitle.parentElement.contains(event.target))weatherTitle.parentElement.open=false;
   });
   function leap(){
-    if(noteDialog.open||notebookDialog.open||pickup||crossing||jump.airborne)return;
+    if(memoryVoyage||noteDialog.open||notebookDialog.open||pickup||crossing||jump.airborne)return;
     clearRoute();hoverTarget=null;
     jump.leap(eye());
   }
@@ -885,9 +944,14 @@ async function start() {
     sprintTouch=!sprintTouch;
     runButton.setAttribute("aria-pressed",String(sprintTouch));
   });
-  document.getElementById("jump").addEventListener("pointerdown",event=>{
-    event.preventDefault();leap();
+  const jumpButton=document.getElementById("jump");
+  jumpButton.addEventListener("pointerdown",event=>{
+    event.preventDefault();
+    if(!memoryVoyage?.pilot){leap();return;}
+    jumpButton.setPointerCapture(event.pointerId);
+    movement.add("brake");
   });
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])jumpButton.addEventListener(name,()=>movement.delete("brake"));
   document.getElementById("jump").addEventListener("click",event=>{if(event.detail===0)leap();});
   function walk(dx,dz){
     if(free(x+dx,z)) x+=dx;
@@ -1174,7 +1238,12 @@ async function start() {
       return;
     }
     if(memoryVoyage){
-      if(event.code==="Escape"){event.preventDefault();finishVoyage(false);}
+      if(event.code==="Escape"){event.preventDefault();finishVoyage(false);return;}
+      if(memoryVoyage.pilot&&!event.metaKey&&!event.ctrlKey&&!event.altKey){
+        const action=event.code==="Space"?"brake":controls[event.code];
+        if(action){event.preventDefault();movement.add(action);}
+        if(event.code.startsWith("Shift"))sprintHeld=true;
+      }
       return;
     }
     if(photoDialog.open||timeTravel&&event.code!=="Escape")return;
@@ -1205,6 +1274,7 @@ async function start() {
   });
   addEventListener("keyup",event=>{
     movement.delete(controls[event.code]);
+    if(event.code==="Space")movement.delete("brake");
     if(event.code==="ShiftLeft"||event.code==="ShiftRight")sprintHeld=event.shiftKey;
   });
   addEventListener("blur",()=>{
